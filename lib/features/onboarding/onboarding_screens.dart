@@ -243,7 +243,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         : null;
     await wait;
     if (!mounted) return;
-    if (p == null || p.status == ReviewStatus.rejected) {
+    if (p == null || p.status == ReviewStatus.rejected || p.suspended) {
+      // A suspended account is signed out (the server refuses it anyway).
+      if (p != null && p.suspended) await const AccountsRemote().signOut();
+      if (!mounted) return;
       context.go('/onboarding');
       return;
     }

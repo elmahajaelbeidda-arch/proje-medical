@@ -7,6 +7,7 @@ import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/admin_provider.dart';
+import '../../core/cards_remote.dart';
 import '../../core/l10n.dart';
 import '../../core/member_card_provider.dart';
 import '../../core/theme.dart';
@@ -358,7 +359,7 @@ class _SuspendButton extends ConsumerWidget {
       child: card.suspended
           ? FilledButton.tonalIcon(
               onPressed: () {
-                n.reactivate(card.number);
+                n.reactivate(card.number, holderId: card.holderId);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(context.tr('mc_reactivated_msg'))),
                 );
@@ -371,7 +372,7 @@ class _SuspendButton extends ConsumerWidget {
                 foregroundColor: AppColors.emergency,
               ),
               onPressed: () {
-                n.suspend(card.number);
+                n.suspend(card.number, holderId: card.holderId);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(context.tr('mc_suspended_msg'))),
                 );
@@ -440,12 +441,22 @@ class _VerifyCardScreenState extends ConsumerState<VerifyCardScreen> {
   );
   (String, String)? _query;
 
+  /// Real accounts: checked by the server, which holds the signing key.
+  Future<(CardCheck, MemberCard?)>? _server;
+
   @override
   void initState() {
     super.initState();
     if (widget.number != null && widget.code != null) {
-      _query = (widget.number!.toUpperCase(), widget.code!.toUpperCase());
+      _ask((widget.number!.toUpperCase(), widget.code!.toUpperCase()));
     }
+  }
+
+  void _ask((String, String) q) {
+    _query = q;
+    _server = CardsRemote.enabled && !q.$1.startsWith('SL-F')
+        ? const CardsRemote().verify(q.$1, q.$2)
+        : null;
   }
 
   @override
@@ -456,7 +467,7 @@ class _VerifyCardScreenState extends ConsumerState<VerifyCardScreen> {
 
   Future<void> _scan() async {
     final q = await scanCardQr(context);
-    if (q != null && mounted) setState(() => _query = q);
+    if (q != null && mounted) setState(() => _ask(q));
   }
 
   void _verify() {
@@ -466,7 +477,7 @@ class _VerifyCardScreenState extends ConsumerState<VerifyCardScreen> {
           .showSnackBar(SnackBar(content: Text(context.tr('mc_bad_input'))));
       return;
     }
-    setState(() => _query = q);
+    setState(() => _ask(q));
   }
 
   @override
@@ -562,7 +573,26 @@ class _VerifyCardScreenState extends ConsumerState<VerifyCardScreen> {
               const SizedBox(height: 8),
             ],
           ),
-          if (result != null) ...[
+          if (_server != null) ...[
+            const SizedBox(height: 16),
+            FutureBuilder(
+              future: _server,
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return Text(
+                    context.tr('mc_verify_offline'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.emergency),
+                  );
+                }
+                final r = snap.data;
+                if (r == null) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                return _Result(check: r.$1, card: r.$2, isTeam: isTeam);
+              },
+            ),
+          ] else if (result != null) ...[
             const SizedBox(height: 16),
             _Result(check: result.$1, card: result.$2, isTeam: isTeam),
           ],

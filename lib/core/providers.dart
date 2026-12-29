@@ -290,15 +290,15 @@ class ConsultationsNotifier extends Notifier<List<Consultation>> {
     final account = ref.watch(
       authProvider.select((a) => a.loggedIn ? a.registrationId : null),
     );
-    // The dashboard team sees every consultation (server rules).
+    // The dashboard team sees the list of cases; the medical content only
+    // of the files opened with a reason (server rules, see 0009).
     final team = ref.watch(
       adminProvider.select((s) => s.remote && s.me != null),
     );
     if (account == null && !team) return const [];
-    final sub = const ConsultationsRemote().watch().listen(
-      (list) => state = list,
-      onError: (_) {},
-    );
+    final sub = const ConsultationsRemote()
+        .watch(team: account == null)
+        .listen((list) => state = list, onError: (_) {});
     ref.onDispose(sub.cancel);
     // The person's own account (e.g. approved by the team meanwhile) is
     // read again now and then, without signing out and in.

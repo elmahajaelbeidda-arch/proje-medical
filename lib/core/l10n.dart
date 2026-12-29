@@ -1779,7 +1779,19 @@ class AppStrings {
       'سيراجع فريق المتابعة حسابك قريبًا. احفظ رمز حسابك لتسجيل الدخول به.',
       'L’équipe va examiner votre compte. Gardez votre code pour vous connecter.',
     ],
-    'login_wrong_password': ['كلمة المرور غير صحيحة', 'Mot de passe incorrect'],
+    'login_wrong_password': [
+      'رقم الحساب أو كلمة المرور غير صحيح',
+      'Identifiant ou mot de passe incorrect',
+    ],
+    'login_too_many': [
+      'محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة',
+      'Trop de tentatives. Attendez quelques minutes puis réessayez',
+    ],
+    'mc_verify_offline': [
+      'تعذر الاتصال بالخادم للتحقق من البطاقة. أعد المحاولة',
+      'Impossible de joindre le serveur pour vérifier la carte. Réessayez',
+    ],
+    'ad_2fa_off': ['غير مفعّلة', 'Désactivée'],
     'account_confirm_email_on': [
       'إعداد الخادم غير مكتمل: يجب إيقاف «Confirm email» في Supabase',
       'Serveur mal configuré : désactivez « Confirm email » dans Supabase',
