@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/blood.dart';
 import '../models/models.dart';
@@ -7,6 +7,10 @@ import '../models/registration.dart';
 /// Demo data used until the app is connected to a real backend.
 class MockData {
   MockData._();
+
+  /// True when the app runs on the real server (Supabase): no demo people
+  /// or content are shown, only what people really register.
+  static bool live = false;
 
   static const currentPatientId = 'p1';
   static const currentDoctorId = 'd1';
@@ -17,7 +21,7 @@ class MockData {
   /// Demo volunteer psychiatrist account.
   static const psychDoctorId = 'd9';
 
-  static const doctors = <Doctor>[
+  static const _doctors = <Doctor>[
     Doctor(
       id: 'd1',
       name: 'د. سارة بن علي',
@@ -28,6 +32,9 @@ class MockData {
       city: 'نواكشوط',
       cityFr: 'Nouakchott',
       bio: 'أخصائية في الطب الباطني، متطوعة لمساعدة المرضى غير القادرين على الكشف.',
+      latitude: 18.095,
+      longitude: -15.976,
+      clinicAddress: 'تفرغ زينة، شارع جمال عبد الناصر',
       availability: ['السبت 18:00 - 20:00', 'الثلاثاء 20:00 - 22:00'],
     ),
     Doctor(
@@ -40,6 +47,9 @@ class MockData {
       city: 'نواذيبو',
       cityFr: 'Nouadhibou',
       bio: 'استشاري أمراض القلب وقراءة تخطيط القلب والإيكو.',
+      latitude: 20.933,
+      longitude: -17.038,
+      clinicAddress: 'نواذيبو، حي الشامي',
       availability: ['الأحد 19:00 - 21:00'],
     ),
     Doctor(
@@ -52,6 +62,9 @@ class MockData {
       city: 'روصو',
       cityFr: 'Rosso',
       bio: 'طبيبة أطفال، أهتم بتغذية الطفل والتطعيمات.',
+      latitude: 16.514,
+      longitude: -15.806,
+      clinicAddress: 'روصو، وسط المدينة',
       availability: ['يومياً 21:00 - 22:00'],
     ),
     Doctor(
@@ -65,6 +78,9 @@ class MockData {
       cityFr: 'Kiffa',
       bio: 'أخصائي أشعة: قراءة صور الأشعة السينية والرنين والسكانر.',
       available: false,
+      latitude: 16.62,
+      longitude: -11.405,
+      clinicAddress: 'كيفة، قرب المستشفى الجهوي',
       availability: ['الجمعة 10:00 - 12:00'],
     ),
     Doctor(
@@ -77,6 +93,9 @@ class MockData {
       city: 'أطار',
       cityFr: 'Atar',
       bio: 'أخصائية نساء وتوليد ومتابعة الحمل.',
+      latitude: 20.517,
+      longitude: -13.048,
+      clinicAddress: 'أطار، الحي الإداري',
       availability: ['الإثنين 20:00 - 22:00'],
     ),
     Doctor(
@@ -89,6 +108,9 @@ class MockData {
       city: 'كيهيدي',
       cityFr: 'Kaédi',
       bio: 'استشاري السكري والغدد الصماء، قراءة تحاليل السكر التراكمي والغدة الدرقية.',
+      latitude: 16.155,
+      longitude: -13.504,
+      clinicAddress: 'كيهيدي، قرب السوق',
       availability: ['الأربعاء 18:00 - 20:00'],
     ),
     Doctor(
@@ -101,6 +123,9 @@ class MockData {
       city: 'الزويرات',
       cityFr: 'Zouérate',
       bio: 'طبيبة جلدية، أستقبل الاستشارات المصورة.',
+      latitude: 22.736,
+      longitude: -12.471,
+      clinicAddress: 'الزويرات، حي المنجم',
       availability: ['الخميس 19:00 - 21:00'],
     ),
     Doctor(
@@ -113,6 +138,9 @@ class MockData {
       city: 'النعمة',
       cityFr: 'Néma',
       bio: 'طبيب عام، أساعد في توجيه المرضى إلى التخصص المناسب.',
+      latitude: 16.617,
+      longitude: -7.256,
+      clinicAddress: 'النعمة، وسط المدينة',
       availability: ['يومياً 22:00 - 23:00'],
     ),
     Doctor(
@@ -125,6 +153,9 @@ class MockData {
       city: 'نواكشوط',
       cityFr: 'Nouakchott',
       bio: 'طبيبة نفسية: القلق والاكتئاب والضغوط الأسرية، بسرية تامة.',
+      latitude: 18.086,
+      longitude: -15.965,
+      clinicAddress: 'نواكشوط، لكصر',
       availability: [
         'السبت 17:00 - 20:00',
         'الاثنين 20:00 - 22:00',
@@ -141,6 +172,9 @@ class MockData {
       city: 'نواذيبو',
       cityFr: 'Nouadhibou',
       bio: 'أخصائي نفسي إكلينيكي: اضطرابات النوم والضغوط والإدمان.',
+      latitude: 20.942,
+      longitude: -17.03,
+      clinicAddress: 'نواذيبو، حي الميناء',
       availability: [
         'الأحد 16:00 - 19:00',
         'الثلاثاء 19:00 - 22:00',
@@ -148,6 +182,12 @@ class MockData {
       ],
     ),
   ];
+
+  /// Demo volunteer doctors (none on the real server).
+  static List<Doctor> get doctors => live ? const [] : _doctors;
+
+  /// The demo doctor account (fallback profile, never listed when live).
+  static Doctor get demoDoctor => _doctors.first;
 
   static Doctor? doctorById(String? id) {
     if (id == null) return null;
@@ -158,6 +198,7 @@ class MockData {
   }
 
   static List<Consultation> consultations() {
+    if (live) return const [];
     final now = DateTime.now();
     return [
       Consultation(
@@ -337,23 +378,24 @@ class MockData {
   }
 
   static List<AppNotification> notifications(bool forDoctor) {
+    if (live) return const [];
     final now = DateTime.now();
     if (forDoctor) {
       return [
         AppNotification(
-          icon: Icons.priority_high_rounded,
+          icon: LucideIcons.circleAlert,
           title: 'طلب مستعجل جديد',
           body: 'حالة فقر دم في تخصص الباطنية تنتظر طبيباً.',
           time: now.subtract(const Duration(minutes: 40)),
         ),
         AppNotification(
-          icon: Icons.chat_bubble_outline,
+          icon: LucideIcons.messageCircle,
           title: 'رسالة جديدة',
           body: 'رشيد بن عمار: شكراً دكتورة على قبول حالتي.',
           time: now.subtract(const Duration(hours: 20)),
         ),
         AppNotification(
-          icon: Icons.star_outline,
+          icon: LucideIcons.star,
           title: 'تقييم جديد ⭐⭐⭐⭐⭐',
           body: 'سعاد مزياني: جزاك الله خيراً على وقتك.',
           time: now.subtract(const Duration(days: 4)),
@@ -363,20 +405,20 @@ class MockData {
     }
     return [
       AppNotification(
-        icon: Icons.how_to_reg_outlined,
+        icon: LucideIcons.userCheck,
         title: 'تم قبول طلبك',
         body: 'د. يوسف المنصوري يراجع استشارتك الآن.',
         time: now.subtract(const Duration(hours: 8)),
       ),
       AppNotification(
-        icon: Icons.mark_email_read_outlined,
+        icon: LucideIcons.mailCheck,
         title: 'وصلك رد الطبيب',
         body: 'رد د. أحمد بلقاسم على استشارة تحليل السكر.',
         time: now.subtract(const Duration(days: 2)),
         read: true,
       ),
       AppNotification(
-        icon: Icons.volunteer_activism_outlined,
+        icon: LucideIcons.handHeart,
         title: 'مرحباً بك في شِفاءٌ لِلنّاس',
         body: 'أكمل ملفك الصحي لتساعد الأطباء على فهم حالتك.',
         time: now.subtract(const Duration(days: 4)),
@@ -390,6 +432,7 @@ class MockData {
   // -------------------------------------------------------------------------
 
   static List<BloodDonor> bloodDonors() {
+    if (live) return const [];
     final now = DateTime.now();
     return [
       BloodDonor(
@@ -481,7 +524,50 @@ class MockData {
     ];
   }
 
+  /// Where to give blood (demo list; the team manages the real one).
+  static List<DonationPlace> donationPlaces() => live
+      ? const []
+      : const [
+          DonationPlace(
+            id: 'dp1',
+            name: 'بنك الدم — المركز الاستشفائي الوطني',
+            city: 'نواكشوط',
+            address: 'تفرغ زينة',
+            hours: 'السبت – الخميس · 8:00 – 14:00',
+            latitude: 18.0907,
+            longitude: -15.9757,
+          ),
+          DonationPlace(
+            id: 'dp2',
+            name: 'مستشفى الشيخ زايد — وحدة نقل الدم',
+            city: 'نواكشوط',
+            address: 'توجنين',
+            hours: 'كل يوم · 8:00 – 20:00',
+            latitude: 18.1063,
+            longitude: -15.9406,
+          ),
+          DonationPlace(
+            id: 'dp3',
+            name: 'مختبر الشفاء للتحاليل الطبية (شريك)',
+            city: 'نواكشوط',
+            address: 'لكصر، قرب السوق المركزي',
+            hours: 'السبت – الخميس · 9:00 – 13:00',
+            note: 'فحص الفصيلة مجاناً للمتبرعين المسجلين.',
+            latitude: 18.0935,
+            longitude: -15.9610,
+          ),
+          DonationPlace(
+            id: 'dp4',
+            name: 'مستشفى كيفة الجهوي — بنك الدم',
+            city: 'كيفة',
+            hours: 'السبت – الخميس · 8:00 – 14:00',
+            latitude: 16.6206,
+            longitude: -11.4045,
+          ),
+        ];
+
   static List<BloodRequest> bloodRequests() {
+    if (live) return const [];
     final now = DateTime.now();
     return [
       // Request of the demo patient (from their profile).
@@ -508,6 +594,7 @@ class MockData {
       BloodRequest(
         id: 'br1',
         requesterId: 'p8',
+        status: BloodRequestStatus.inProgress,
         patientName: 'عائشة بن موسى',
         requesterName: 'يوسف بن موسى',
         relation: RequesterRelation.family,
@@ -576,6 +663,7 @@ class MockData {
   // -------------------------------------------------------------------------
 
   static List<Registration> registrations() {
+    if (live) return const [];
     final now = DateTime.now();
     return [
       Registration(

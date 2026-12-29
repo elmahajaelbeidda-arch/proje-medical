@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/l10n.dart';
 import '../cards/member_card_screens.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
-import '../../data/mock_data.dart';
 import '../../models/models.dart';
 import '../../core/search.dart';
 import '../../widgets/common.dart';
+import '../../widgets/shifa_ui.dart';
 import '../../widgets/voice_search.dart';
 
-Doctor get _me => MockData.doctorById(MockData.currentDoctorId)!;
+Doctor get _me => CurrentAccount.doctor;
 
 class DoctorShell extends StatefulWidget {
   const DoctorShell({super.key});
@@ -35,29 +36,44 @@ class _DoctorShellState extends State<DoctorShell> {
           const DoctorProfileTab(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.dashboard_outlined),
-            selectedIcon: const Icon(Icons.dashboard),
-            label: context.tr('nav_dashboard'),
+      // Main action in the middle: the open requests waiting for a doctor.
+      bottomNavigationBar: ShifaBottomBar(
+        selected: switch (_index) {
+          0 => 0,
+          2 => 1,
+          3 => 3,
+          _ => -1,
+        },
+        onSelected: (i) {
+          if (i == 2) {
+            context.push('/notifications');
+            return;
+          }
+          setState(() => _index = const [0, 2, -1, 3][i]);
+        },
+        centerIcon: LucideIcons.inbox,
+        centerLabel: context.tr('nav_requests'),
+        onCenter: () => setState(() => _index = 1),
+        items: [
+          ShifaNavItem(
+            LucideIcons.layoutDashboard,
+            LucideIcons.layoutDashboard,
+            context.tr('nav_dashboard'),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.inbox_outlined),
-            selectedIcon: const Icon(Icons.inbox),
-            label: context.tr('nav_requests'),
+          ShifaNavItem(
+            LucideIcons.folderOpen,
+            LucideIcons.folderOpen,
+            context.tr('nav_cases'),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.folder_open_outlined),
-            selectedIcon: const Icon(Icons.folder),
-            label: context.tr('nav_cases'),
+          ShifaNavItem(
+            LucideIcons.bell,
+            LucideIcons.bell,
+            context.tr('notifications'),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: context.tr('nav_profile'),
+          ShifaNavItem(
+            LucideIcons.user,
+            LucideIcons.user,
+            context.tr('nav_profile'),
           ),
         ],
       ),
@@ -91,7 +107,7 @@ class DoctorHomeTab extends ConsumerWidget {
     final helped = all
         .where(
           (c) =>
-              c.doctorId == MockData.currentDoctorId &&
+              c.doctorId == CurrentAccount.doctorId &&
               c.status == ConsultationStatus.answered,
         )
         .length;
@@ -127,10 +143,10 @@ class DoctorHomeTab extends ConsumerWidget {
               ),
               IconButton.filledTonal(
                 onPressed: () => context.push('/notifications'),
-                icon: const Badge(
+                icon: Badge(
                   smallSize: 8,
                   backgroundColor: AppColors.accent,
-                  child: Icon(Icons.notifications_outlined),
+                  child: Icon(LucideIcons.bell),
                 ),
               ),
             ],
@@ -143,9 +159,9 @@ class DoctorHomeTab extends ConsumerWidget {
               onChanged: (v) =>
                   ref.read(doctorAvailableProvider.notifier).set(v),
               secondary: Icon(
-                Icons.circle,
+                LucideIcons.circle,
                 size: 14,
-                color: available ? AppColors.success : Colors.grey,
+                color: available ? AppColors.success : AppColors.grey,
               ),
               title: Text(
                 context.tr('available_for_cases'),
@@ -157,14 +173,14 @@ class DoctorHomeTab extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: AppColors.heroGradient),
+              color: AppColors.primary,
               borderRadius: BorderRadius.circular(22),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.volunteer_activism,
-                  color: Colors.white,
+                Icon(
+                  LucideIcons.handHeart,
+                  color: AppColors.onPrimary,
                   size: 44,
                 ),
                 const SizedBox(width: 14),
@@ -172,7 +188,7 @@ class DoctorHomeTab extends ConsumerWidget {
                   child: Text(
                     context.tr('thank_you_doctor', args: {'n': 23 + helped}),
                     style: text.titleMedium?.copyWith(
-                      color: Colors.white,
+                      color: AppColors.onPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -185,7 +201,7 @@ class DoctorHomeTab extends ConsumerWidget {
             children: [
               Expanded(
                 child: StatCard(
-                  icon: Icons.favorite_outline,
+                  icon: LucideIcons.heart,
                   value: '${_me.consultationsCount + helped}',
                   label: context.tr('helped_patients'),
                   color: AppColors.primary,
@@ -194,7 +210,7 @@ class DoctorHomeTab extends ConsumerWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: StatCard(
-                  icon: Icons.star_outline,
+                  icon: LucideIcons.star,
                   value: '${_me.rating}',
                   label: context.tr('rating'),
                   color: AppColors.accent,
@@ -203,7 +219,7 @@ class DoctorHomeTab extends ConsumerWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: StatCard(
-                  icon: Icons.inbox_outlined,
+                  icon: LucideIcons.inbox,
                   value: '${pendingMine.length}',
                   label: context.tr('waiting_in_specialty'),
                   color: AppColors.info,
@@ -215,19 +231,19 @@ class DoctorHomeTab extends ConsumerWidget {
           Card(
             child: ListTile(
               onTap: () => context.push('/blood'),
-              leading: const CircleAvatar(
-                backgroundColor: AppColors.teal,
-                child: Icon(Icons.bloodtype, color: Colors.white),
+              leading: CircleAvatar(
+                backgroundColor: AppColors.secondary,
+                child: Icon(LucideIcons.droplet, color: AppColors.turquoise),
               ),
               title: Text(
                 context.tr('blood_donation'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   color: AppColors.primary,
                 ),
               ),
               subtitle: Text(context.tr('donor_section_intro'), maxLines: 2),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(LucideIcons.chevronRightDir),
             ),
           ),
           const SizedBox(height: 8),
@@ -238,7 +254,7 @@ class DoctorHomeTab extends ConsumerWidget {
           ),
           if (urgent.isEmpty)
             EmptyState(
-              icon: Icons.inbox_outlined,
+              icon: LucideIcons.inbox,
               message: context.tr('no_requests'),
             )
           else
@@ -279,10 +295,13 @@ class _OpenRequestsTabState extends ConsumerState<OpenRequestsTab> {
       c.displayPatientName,
       AppStrings.of('ar', sp),
       AppStrings.of('fr', sp),
+      AppStrings.of('en', sp),
       AppStrings.of('ar', typeKey(c.type)),
       AppStrings.of('fr', typeKey(c.type)),
+      AppStrings.of('en', typeKey(c.type)),
       AppStrings.of('ar', urgencyKey(c.urgency)),
       AppStrings.of('fr', urgencyKey(c.urgency)),
+      AppStrings.of('en', urgencyKey(c.urgency)),
     ]);
   }
 
@@ -328,7 +347,7 @@ class _OpenRequestsTabState extends ConsumerState<OpenRequestsTab> {
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 8),
                   child: FilterChip(
-                    avatar: const Icon(Icons.bolt, size: 18),
+                    avatar: const Icon(LucideIcons.zap, size: 18),
                     label: Text(context.tr('urgency_urgent')),
                     selected: _urgentOnly,
                     onSelected: (v) => setState(() => _urgentOnly = v),
@@ -357,7 +376,7 @@ class _OpenRequestsTabState extends ConsumerState<OpenRequestsTab> {
           Expanded(
             child: items.isEmpty
                 ? EmptyState(
-                    icon: Icons.inbox_outlined,
+                    icon: LucideIcons.inbox,
                     message: _query.isEmpty
                         ? context.tr('no_requests')
                         : context.tr('no_results', args: {'q': _query}),
@@ -391,7 +410,7 @@ class MyCasesTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mine = ref
         .watch(consultationsProvider)
-        .where((c) => c.doctorId == MockData.currentDoctorId)
+        .where((c) => c.doctorId == CurrentAccount.doctorId)
         .toList();
     final progress = mine
         .where((c) => c.status == ConsultationStatus.accepted)
@@ -403,7 +422,7 @@ class MyCasesTab extends ConsumerWidget {
     Widget list(List<Consultation> items) {
       if (items.isEmpty) {
         return EmptyState(
-          icon: Icons.folder_open_outlined,
+          icon: LucideIcons.folderOpen,
           message: context.tr('no_requests'),
         );
       }
@@ -449,109 +468,149 @@ class DoctorProfileTab extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     final text = Theme.of(context).textTheme;
 
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const SizedBox(height: 12),
-          Center(child: DoctorAvatar(_me, radius: 46)),
-          const SizedBox(height: 12),
-          Text(
-            auth.displayName,
-            textAlign: TextAlign.center,
-            style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          Text(
-            '${context.tr(Specialty.byId(_me.specialtyId).key)} • ${_me.cityFor(Localizations.localeOf(context).languageCode)}',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Center(
-            child: Pill(
-              label: context.tr('verified_doctor'),
-              color: AppColors.info,
-              icon: Icons.verified,
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        ProfileHero(
+          title: context.tr('nav_profile'),
+          avatar: Container(
+            color: AppColors.secondary,
+            alignment: Alignment.center,
+            child: Text(
+              _me.initials,
+              style: TextStyle(
+                fontSize: 38,
+                fontWeight: FontWeight.w900,
+                color: AppColors.primary,
+              ),
             ),
           ),
-          if (auth.idNumber.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Center(child: IdVerifiedBadge(auth: auth)),
-          ],
-          const SizedBox(height: 20),
-          InfoCard(
-            title: context.tr('professional_profile'),
-            icon: Icons.badge_outlined,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_me.bio),
+          below: Column(
+            children: [
+              Text(
+                auth.displayName,
+                textAlign: TextAlign.center,
+                style: text.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.primary,
+                ),
+              ),
+              Text(
+                '${context.tr(Specialty.byId(_me.specialtyId).key)} • ${_me.cityFor(Localizations.localeOf(context).languageCode)}',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.turquoise,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Pill(
+                label: context.tr('verified_doctor'),
+                color: AppColors.info,
+                icon: LucideIcons.badgeCheck,
+              ),
+              if (auth.idNumber.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text(
-                  '${context.tr('experience')}: ${_me.yearsOfExperience} ${context.tr('years')}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
+                IdVerifiedBadge(auth: auth),
               ],
-            ),
+            ],
           ),
-          const SizedBox(height: 12),
-          InfoCard(
-            title: context.tr('availability_hours'),
-            icon: Icons.schedule,
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final a in _me.availability) Chip(label: Text(a)),
-                ActionChip(
-                  avatar: const Icon(Icons.add, size: 18),
-                  label: const Text('+'),
-                  onPressed: () {},
-                ),
-              ],
-            ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MenuPanel(
+                title: context.tr('professional_profile'),
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_me.bio, style: const TextStyle(height: 1.6)),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${context.tr('experience')}: ${_me.yearsOfExperience} ${context.tr('years')}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          context.tr('availability_hours'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final a in _me.availability)
+                              Chip(label: Text(a)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              MenuPanel(
+                title: context.tr('settings'),
+                children: [
+                  const MyCardRow(),
+                  MenuRow(
+                    icon: LucideIcons.bell,
+                    title: context.tr('notifications'),
+                    onTap: () => context.push('/notifications'),
+                  ),
+                  MenuRow(
+                    icon: LucideIcons.slidersHorizontal,
+                    title: context.tr('settings'),
+                    onTap: () => context.push('/settings'),
+                  ),
+                  MenuRow(
+                    icon: LucideIcons.heartHandshake,
+                    title: context.tr('pl_name'),
+                    onTap: () => context.push('/pulse'),
+                  ),
+                  MenuRow(
+                    icon: LucideIcons.info,
+                    title: context.tr('about_app_title'),
+                    onTap: () => context.push('/about-app'),
+                  ),
+                  MenuRow(
+                    icon: LucideIcons.users,
+                    title: context.tr('about_association'),
+                    onTap: () => context.push('/about'),
+                  ),
+                  MenuRow(
+                    icon: LucideIcons.gavel,
+                    title: context.tr('disclaimer'),
+                    onTap: () => context.push('/disclaimer'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              LogoutTab(
+                label: context.tr('logout'),
+                onTap: () {
+                  ref.read(authProvider.notifier).logout();
+                  context.go('/welcome');
+                },
+              ),
+              const SizedBox(height: 24),
+            ],
           ),
-          const SizedBox(height: 12),
-          Card(
-            child: Column(
-              children: [
-                MenuTile(
-                  icon: Icons.notifications_outlined,
-                  title: context.tr('notifications'),
-                  onTap: () => context.push('/notifications'),
-                ),
-                MenuTile(
-                  icon: Icons.settings_outlined,
-                  title: context.tr('settings'),
-                  onTap: () => context.push('/settings'),
-                ),
-                const MyCardTile(),
-                MenuTile(
-                  icon: Icons.groups_outlined,
-                  title: context.tr('about_association'),
-                  onTap: () => context.push('/about'),
-                ),
-                MenuTile(
-                  icon: Icons.gavel_outlined,
-                  title: context.tr('disclaimer'),
-                  onTap: () => context.push('/disclaimer'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: MenuTile(
-              icon: Icons.logout,
-              title: context.tr('logout'),
-              color: AppColors.text,
-              onTap: () {
-                ref.read(authProvider.notifier).logout();
-                context.go('/role');
-              },
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/admin_provider.dart';
+import '../../core/admin_remote.dart';
+import 'admin_sync.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../models/admin.dart';
@@ -15,28 +18,30 @@ import 'sections/facilities_section.dart';
 import 'sections/finance_section.dart';
 import 'sections/messages_section.dart';
 import 'sections/overview_section.dart';
+import 'sections/pulse_section.dart';
 import 'sections/reports_section.dart';
 import 'sections/security_section.dart';
 import 'sections/settings_section.dart';
 import 'sections/users_section.dart';
 
-/// The ten areas of the dashboard and who may open them.
+/// The areas of the dashboard and who may open them.
 enum AdminSection {
-  overview(Icons.dashboard_outlined, {}),
-  users(Icons.manage_accounts_outlined, {
+  overview(LucideIcons.layoutDashboard, {}),
+  users(LucideIcons.userCog, {
     AdminPermission.manageRegistrations,
     AdminPermission.suspendAccounts,
     AdminPermission.manageCards,
   }),
-  cases(Icons.medical_information_outlined, {AdminPermission.viewCases}),
-  blood(Icons.bloodtype_outlined, {AdminPermission.manageBlood}),
-  doctors(Icons.medical_services_outlined, {AdminPermission.manageDoctors}),
-  facilities(Icons.local_hospital_outlined, {AdminPermission.manageFacilities}),
-  finance(Icons.volunteer_activism_outlined, {AdminPermission.viewFinance}),
-  reports(Icons.insights_outlined, {AdminPermission.exportReports}),
-  messages(Icons.campaign_outlined, {AdminPermission.sendNotifications}),
-  security(Icons.admin_panel_settings_outlined, {}),
-  settings(Icons.tune, {
+  cases(LucideIcons.fileHeart, {AdminPermission.viewCases}),
+  blood(LucideIcons.droplet, {AdminPermission.manageBlood}),
+  doctors(LucideIcons.briefcaseMedical, {AdminPermission.manageDoctors}),
+  facilities(LucideIcons.hospital, {AdminPermission.manageFacilities}),
+  finance(LucideIcons.handHeart, {AdminPermission.viewFinance}),
+  reports(LucideIcons.chartLine, {AdminPermission.exportReports}),
+  messages(LucideIcons.megaphone, {AdminPermission.sendNotifications}),
+  pulse(LucideIcons.heartHandshake, {AdminPermission.manageCommunity}),
+  security(LucideIcons.shieldUser, {}),
+  settings(LucideIcons.slidersHorizontal, {
     AdminPermission.manageSettings,
     AdminPermission.manageContent,
   });
@@ -83,7 +88,57 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
   final _code = TextEditingController();
   bool _codeStep = false;
   bool _obscure = true;
+  bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Server: reopen the session kept from an earlier visit.
+    if (AdminRemote.enabled) {
+      _busy = true;
+      const AdminRemote().resume().then((s) {
+        if (!mounted) return;
+        if (s != null) ref.read(adminProvider.notifier).openRemote(s);
+        setState(() => _busy = false);
+      });
+    }
+  }
+
+  Future<void> _remoteLogin() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      const remote = AdminRemote();
+      // Second step: the code of the linked authenticator app.
+      final s = _codeStep
+          ? await remote.verifyCode(_code.text)
+          : await remote.signIn(_email.text, _password.text);
+      if (!mounted) return;
+      ref.read(adminProvider.notifier).openRemote(s);
+    } on RemoteLoginException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (e.error == RemoteLoginError.needCode) {
+          _codeStep = true;
+          _error = null;
+          return;
+        }
+        _error = switch (e.error) {
+          RemoteLoginError.wrongPassword =>
+            _codeStep ? 'ad_code_wrong' : 'ad_login_wrong',
+          RemoteLoginError.notStaff => 'ad_login_not_staff',
+          RemoteLoginError.disabled => 'ad_login_disabled',
+          RemoteLoginError.network => 'ad_login_network',
+          RemoteLoginError.needCode => null,
+        };
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   static const _demo = [
     ('admin@shifa.mr', 'Admin@2026', AdminRole.superAdmin),
@@ -104,6 +159,10 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
   }
 
   void _login() {
+    if (AdminRemote.enabled) {
+      _remoteLogin();
+      return;
+    }
     final r = ref
         .read(adminProvider.notifier)
         .login(_email.text, _password.text);
@@ -119,6 +178,10 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
   }
 
   void _verify() {
+    if (AdminRemote.enabled) {
+      _remoteLogin();
+      return;
+    }
     if (!ref.read(adminProvider.notifier).verifyCode(_code.text)) {
       setState(() => _error = 'ad_code_wrong');
     }
@@ -158,7 +221,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                   textDirection: TextDirection.ltr,
                   decoration: InputDecoration(
                     labelText: context.tr('email'),
-                    prefixIcon: const Icon(Icons.alternate_email),
+                    prefixIcon: const Icon(LucideIcons.atSign),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -169,13 +232,11 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                   onSubmitted: (_) => _login(),
                   decoration: InputDecoration(
                     labelText: context.tr('password'),
-                    prefixIcon: const Icon(Icons.lock_outline),
+                    prefixIcon: const Icon(LucideIcons.lock),
                     suffixIcon: IconButton(
                       onPressed: () => setState(() => _obscure = !_obscure),
                       icon: Icon(
-                        _obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                        _obscure ? LucideIcons.eye : LucideIcons.eyeOff,
                       ),
                     ),
                   ),
@@ -192,14 +253,14 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                   onSubmitted: (_) => _verify(),
                   decoration: InputDecoration(
                     labelText: context.tr('ad_code'),
-                    prefixIcon: const Icon(Icons.verified_user_outlined),
+                    prefixIcon: const Icon(LucideIcons.shieldCheck),
                   ),
                 ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
                 Text(
                   context.tr(_error!),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.emergency,
                     fontWeight: FontWeight.w700,
                   ),
@@ -208,8 +269,14 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
               const SizedBox(height: 14),
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
-                onPressed: _codeStep ? _verify : _login,
-                child: Text(context.tr(_codeStep ? 'ad_verify' : 'login')),
+                onPressed: _busy ? null : (_codeStep ? _verify : _login),
+                child: _busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(context.tr(_codeStep ? 'ad_verify' : 'login')),
               ),
               if (_codeStep)
                 TextButton(
@@ -222,47 +289,48 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
                   child: Text(context.tr('back')),
                 ),
               const SizedBox(height: 18),
-              // Demo accounts (one per role) to try the permissions.
-              Card(
-                color: AppColors.secondary,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        context.tr('ad_demo_accounts'),
-                        style: const TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(height: 6),
-                      for (final d in _demo)
-                        InkWell(
-                          onTap: () => setState(() {
-                            _codeStep = false;
-                            _error = null;
-                            _email.text = d.$1;
-                            _password.text = d.$2;
-                          }),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(context.tr('ar_${d.$3.name}')),
-                                ),
-                                Text(
-                                  '${d.$1}  /  ${d.$2}',
-                                  textDirection: TextDirection.ltr,
-                                  style: text.bodySmall,
-                                ),
-                              ],
+              // Demo accounts (one per role), only without a server.
+              if (!AdminRemote.enabled)
+                Card(
+                  color: AppColors.secondary,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          context.tr('ad_demo_accounts'),
+                          style: const TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                        const SizedBox(height: 6),
+                        for (final d in _demo)
+                          InkWell(
+                            onTap: () => setState(() {
+                              _codeStep = false;
+                              _error = null;
+                              _email.text = d.$1;
+                              _password.text = d.$2;
+                            }),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(context.tr('ar_${d.$3.name}')),
+                                  ),
+                                  Text(
+                                    '${d.$1}  /  ${d.$2}',
+                                    textDirection: TextDirection.ltr,
+                                    style: text.bodySmall,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -302,6 +370,7 @@ class AdminShell extends ConsumerWidget {
             AdminSection.finance => const FinanceSection(),
             AdminSection.reports => const ReportsSection(),
             AdminSection.messages => const MessagesSection(),
+            AdminSection.pulse => const PulseSection(),
             AdminSection.security => const SecuritySection(),
             AdminSection.settings => const SettingsSection(),
           }
@@ -315,7 +384,7 @@ class AdminShell extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Center(
             child: Chip(
-              avatar: const Icon(Icons.person, size: 18),
+              avatar: const Icon(LucideIcons.user, size: 18),
               label: Text(
                 wide
                     ? '${me.name} — ${context.tr('ar_${me.role.name}')}'
@@ -326,11 +395,14 @@ class AdminShell extends ConsumerWidget {
         ),
         IconButton(
           tooltip: context.tr('logout'),
-          onPressed: () {
+          onPressed: () async {
+            // Save the last changes before leaving.
+            await AdminSync.flush(ref);
             ref.read(adminProvider.notifier).logout();
-            context.go('/admin');
+            if (AdminRemote.enabled) await const AdminRemote().signOut();
+            if (context.mounted) context.go('/admin');
           },
-          icon: const Icon(Icons.logout),
+          icon: const Icon(LucideIcons.logOut),
         ),
       ],
     );

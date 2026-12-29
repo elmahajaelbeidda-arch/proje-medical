@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +19,11 @@ import '../../models/facility.dart';
 import '../cards/member_card_screens.dart';
 import '../facility/facility_screens.dart';
 import 'blood_screens.dart';
+
+import 'package:latlong2/latlong.dart' show LatLng;
+
+import '../../models/admin.dart' show AdminPermissionDenied;
+import '../aid/aid_screens.dart' show LocationPicker;
 
 String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
@@ -101,7 +107,7 @@ class _CommitteeHomeScreenState extends ConsumerState<CommitteeHomeScreen> {
         .where((f) => f.status == FacilityStatus.pending)
         .length;
 
-    final tabCount = widget.embedded ? 2 : 5;
+    final tabCount = widget.embedded ? 3 : 6;
     return DefaultTabController(
       length: tabCount,
       child: Scaffold(
@@ -115,20 +121,20 @@ class _CommitteeHomeScreenState extends ConsumerState<CommitteeHomeScreen> {
                   IconButton(
                     tooltip: context.tr('mc_verify_title'),
                     onPressed: () => context.push('/verify-card'),
-                    icon: const Icon(Icons.qr_code_scanner),
+                    icon: const Icon(LucideIcons.scanQrCode),
                   ),
                   IconButton(
                     tooltip: context.tr('aid_map'),
                     onPressed: () => context.push('/aid/map'),
-                    icon: const Icon(Icons.map_outlined),
+                    icon: const Icon(LucideIcons.map),
                   ),
                   IconButton(
                     tooltip: context.tr('logout'),
                     onPressed: () {
                       ref.read(authProvider.notifier).logout();
-                      context.go('/role');
+                      context.go('/welcome');
                     },
-                    icon: const Icon(Icons.logout),
+                    icon: const Icon(LucideIcons.logOut),
                   ),
                 ],
           bottom: TabBar(
@@ -137,6 +143,7 @@ class _CommitteeHomeScreenState extends ConsumerState<CommitteeHomeScreen> {
             tabs: [
               Tab(text: '${context.tr('donors_db')} ($pending)'),
               Tab(text: '${context.tr('my_blood_requests')} ($newRequests)'),
+              Tab(text: '${context.tr('dp_title')} (${blood.places.length})'),
               Tab(text: '${context.tr('patients')} ($pendingPatients)'),
               Tab(text: '${context.tr('doctors')} ($pendingDoctors)'),
               Tab(text: '${context.tr('facilities')} ($pendingFacilities)'),
@@ -181,7 +188,7 @@ class _CommitteeHomeScreenState extends ConsumerState<CommitteeHomeScreen> {
                     children: [
                       OutlinedButton.icon(
                         onPressed: () => showExternalDonorSheet(context, ref),
-                        icon: const Icon(Icons.person_add_alt_1),
+                        icon: const Icon(LucideIcons.userPlus),
                         label: Text(context.tr('add_external_donor')),
                       ),
                       const SizedBox(height: 10),
@@ -189,7 +196,7 @@ class _CommitteeHomeScreenState extends ConsumerState<CommitteeHomeScreen> {
                         onChanged: (v) => setState(() => _donorQuery = v),
                         decoration: InputDecoration(
                           hintText: context.tr('search_donors_hint'),
-                          prefixIcon: const Icon(Icons.search),
+                          prefixIcon: const Icon(LucideIcons.search),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -235,7 +242,7 @@ class _CommitteeHomeScreenState extends ConsumerState<CommitteeHomeScreen> {
                       const SizedBox(height: 8),
                       if (donors.isEmpty)
                         EmptyState(
-                          icon: Icons.person_search_outlined,
+                          icon: LucideIcons.userSearch,
                           message: context.tr('none'),
                         ),
                       for (final d in donors)
@@ -266,7 +273,7 @@ class _CommitteeHomeScreenState extends ConsumerState<CommitteeHomeScreen> {
                       const SizedBox(height: 8),
                       if (requests.isEmpty)
                         EmptyState(
-                          icon: Icons.inbox_outlined,
+                          icon: LucideIcons.inbox,
                           message: context.tr('no_requests'),
                         ),
                       for (final r in requests)
@@ -279,6 +286,9 @@ class _CommitteeHomeScreenState extends ConsumerState<CommitteeHomeScreen> {
                         ),
                     ],
                   ),
+
+                  // ---------------- Donation places ----------------
+                  const _DonationPlacesTab(),
 
                   // ---------------- New accounts ----------------
                   const _RegistrationsTab(role: UserRole.patient),
@@ -433,7 +443,7 @@ class CommitteeDonorCard extends ConsumerWidget {
                         ),
                         onPressed: () =>
                             review(DonorStatus.approved, 'donor_approved_msg'),
-                        icon: const Icon(Icons.check),
+                        icon: const Icon(LucideIcons.check),
                         label: Text(context.tr('approve')),
                       ),
                     ),
@@ -447,7 +457,7 @@ class CommitteeDonorCard extends ConsumerWidget {
                         ),
                         onPressed: () =>
                             review(DonorStatus.rejected, 'donor_rejected_msg'),
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(LucideIcons.x),
                         label: Text(context.tr('reject')),
                       ),
                     ),
@@ -475,7 +485,7 @@ class CommitteeRequestScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(),
         body: EmptyState(
-          icon: Icons.search_off,
+          icon: LucideIcons.searchX,
           message: context.tr('no_requests'),
         ),
       );
@@ -535,7 +545,7 @@ class CommitteeRequestScreen extends ConsumerWidget {
                         Pill(
                           label: context.tr('urgency_urgent'),
                           color: AppColors.emergency,
-                          icon: Icons.bolt,
+                          icon: LucideIcons.zap,
                         ),
                       Pill(
                         label: context.tr('units_n', args: {'n': r.units}),
@@ -563,7 +573,7 @@ class CommitteeRequestScreen extends ConsumerWidget {
                   const Divider(height: 28),
                   Text(
                     context.tr('requester'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: AppColors.primary,
                     ),
@@ -615,7 +625,7 @@ class CommitteeRequestScreen extends ConsumerWidget {
                     Pill(
                       label: context.tr('linked_n', args: {'n': 1}),
                       color: AppColors.primary,
-                      icon: Icons.link,
+                      icon: LucideIcons.link,
                     ),
                   ],
                   trailing: TextButton(
@@ -647,7 +657,7 @@ class CommitteeRequestScreen extends ConsumerWidget {
                         Pill(
                           label: context.tr('same_city'),
                           color: AppColors.primary,
-                          icon: Icons.place_outlined,
+                          icon: LucideIcons.mapPin,
                         ),
                       Pill(
                         label: context.tr(
@@ -656,7 +666,7 @@ class CommitteeRequestScreen extends ConsumerWidget {
                               : 'compatible',
                         ),
                         color: AppColors.info,
-                        icon: Icons.check,
+                        icon: LucideIcons.check,
                       ),
                     ],
                     trailing: FilledButton.icon(
@@ -670,7 +680,7 @@ class CommitteeRequestScreen extends ConsumerWidget {
                           SnackBar(content: Text(context.tr('donor_linked'))),
                         );
                       },
-                      icon: const Icon(Icons.link, size: 18),
+                      icon: const Icon(LucideIcons.link, size: 18),
                       label: Text(context.tr('link')),
                     ),
                   ),
@@ -679,7 +689,7 @@ class CommitteeRequestScreen extends ConsumerWidget {
             OutlinedButton.icon(
               onPressed: () =>
                   showExternalDonorSheet(context, ref, linkToRequest: r),
-              icon: const Icon(Icons.person_add_alt_1),
+              icon: const Icon(LucideIcons.userPlus),
               label: Text(context.tr('add_external_donor')),
             ),
           ],
@@ -690,7 +700,7 @@ class CommitteeRequestScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.lock_outline, size: 16, color: AppColors.grey),
+              Icon(LucideIcons.lock, size: 16, color: AppColors.grey),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -766,7 +776,7 @@ class _RegistrationsTabState extends ConsumerState<_RegistrationsTab> {
           onChanged: (v) => setState(() => _query = v),
           decoration: InputDecoration(
             hintText: context.tr('search_people_hint'),
-            prefixIcon: const Icon(Icons.search),
+            prefixIcon: const Icon(LucideIcons.search),
           ),
         ),
         const SizedBox(height: 8),
@@ -791,10 +801,7 @@ class _RegistrationsTabState extends ConsumerState<_RegistrationsTab> {
         ),
         const SizedBox(height: 8),
         if (list.isEmpty)
-          EmptyState(
-            icon: Icons.person_search_outlined,
-            message: context.tr('none'),
-          ),
+          EmptyState(icon: LucideIcons.userSearch, message: context.tr('none')),
         for (final r in list)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -833,12 +840,12 @@ class RegistrationCard extends ConsumerWidget {
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: AppColors.teal,
+                  backgroundColor: AppColors.secondary,
                   child: Icon(
                     r.isDoctor
-                        ? Icons.medical_services_outlined
-                        : Icons.person_outline,
-                    color: Colors.white,
+                        ? LucideIcons.briefcaseMedical
+                        : LucideIcons.user,
+                    color: AppColors.turquoise,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -867,14 +874,14 @@ class RegistrationCard extends ConsumerWidget {
             const SizedBox(height: 10),
             _line(
               context,
-              Icons.badge_outlined,
+              LucideIcons.idCard,
               context.tr('id_number'),
               r.idNumber,
             ),
             if (r.isDoctor) ...[
               _line(
                 context,
-                Icons.local_hospital_outlined,
+                LucideIcons.hospital,
                 context.tr('specialty'),
                 r.specialtyId == null
                     ? '—'
@@ -882,7 +889,7 @@ class RegistrationCard extends ConsumerWidget {
               ),
               _line(
                 context,
-                Icons.numbers,
+                LucideIcons.hash,
                 context.tr('license_number'),
                 r.licenseNumber ?? '—',
               ),
@@ -905,7 +912,7 @@ class RegistrationCard extends ConsumerWidget {
                   Pill(
                     label: context.tr('dup_warning'),
                     color: AppColors.emergency,
-                    icon: Icons.content_copy,
+                    icon: LucideIcons.copy,
                   ),
               ],
             ),
@@ -923,7 +930,7 @@ class RegistrationCard extends ConsumerWidget {
                         .join('، '),
                   },
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.emergency,
                   fontWeight: FontWeight.w700,
                 ),
@@ -961,7 +968,7 @@ class RegistrationCard extends ConsumerWidget {
                       ),
                       onPressed: () =>
                           review(ReviewStatus.approved, 'account_approved_msg'),
-                      icon: const Icon(Icons.check),
+                      icon: const Icon(LucideIcons.check),
                       label: Text(context.tr('approve')),
                     ),
                   ),
@@ -975,7 +982,7 @@ class RegistrationCard extends ConsumerWidget {
                       ),
                       onPressed: () =>
                           review(ReviewStatus.rejected, 'account_rejected_msg'),
-                      icon: const Icon(Icons.close),
+                      icon: const Icon(LucideIcons.x),
                       label: Text(context.tr('reject')),
                     ),
                   ),
@@ -1067,7 +1074,7 @@ Future<void> showExternalDonorSheet(
                     controller: name,
                     decoration: InputDecoration(
                       labelText: ctx.tr('full_name'),
-                      prefixIcon: const Icon(Icons.person_outline),
+                      prefixIcon: const Icon(LucideIcons.user),
                     ),
                     validator: required,
                   ),
@@ -1083,7 +1090,9 @@ Future<void> showExternalDonorSheet(
                           showCheckmark: false,
                           selectedColor: AppColors.primary,
                           labelStyle: TextStyle(
-                            color: type == t ? Colors.white : AppColors.primary,
+                            color: type == t
+                                ? AppColors.onPrimary
+                                : AppColors.primary,
                             fontWeight: FontWeight.w800,
                           ),
                           onSelected: (_) => setSheet(() => type = t),
@@ -1096,7 +1105,7 @@ Future<void> showExternalDonorSheet(
                     const SizedBox(height: 6),
                     Text(
                       ctx.tr('not_compatible_type'),
-                      style: const TextStyle(color: AppColors.warning),
+                      style: TextStyle(color: AppColors.warning),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -1104,7 +1113,7 @@ Future<void> showExternalDonorSheet(
                     controller: city,
                     decoration: InputDecoration(
                       labelText: ctx.tr('city'),
-                      prefixIcon: const Icon(Icons.location_city_outlined),
+                      prefixIcon: const Icon(LucideIcons.building2),
                     ),
                     validator: required,
                   ),
@@ -1117,7 +1126,7 @@ Future<void> showExternalDonorSheet(
                     ],
                     decoration: InputDecoration(
                       labelText: ctx.tr('phone'),
-                      prefixIcon: const Icon(Icons.phone_outlined),
+                      prefixIcon: const Icon(LucideIcons.phone),
                     ),
                     validator: (v) {
                       final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
@@ -1149,7 +1158,7 @@ Future<void> showExternalDonorSheet(
                         ),
                       );
                     },
-                    icon: const Icon(Icons.person_add_alt_1),
+                    icon: const Icon(LucideIcons.userPlus),
                     label: Text(
                       ctx.tr(
                         linkToRequest != null ? 'add_and_link' : 'add_donor',
@@ -1205,8 +1214,8 @@ class _TeamNotesState extends ConsumerState<_TeamNotes> {
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.sticky_note_2_outlined,
+                  leading: Icon(
+                    LucideIcons.stickyNote,
                     color: AppColors.primary,
                   ),
                   title: Text(n.text),
@@ -1230,13 +1239,181 @@ class _TeamNotesState extends ConsumerState<_TeamNotes> {
                 IconButton.filled(
                   tooltip: context.tr('add_note'),
                   onPressed: _add,
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(LucideIcons.plus),
                 ),
               ],
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Donation places shown to donors (team)
+// ---------------------------------------------------------------------------
+
+class _DonationPlacesTab extends ConsumerStatefulWidget {
+  const _DonationPlacesTab();
+  @override
+  ConsumerState<_DonationPlacesTab> createState() => _DonationPlacesTabState();
+}
+
+class _DonationPlacesTabState extends ConsumerState<_DonationPlacesTab> {
+  final _name = TextEditingController();
+  final _city = TextEditingController();
+  final _address = TextEditingController();
+  final _hours = TextEditingController();
+  final _note = TextEditingController();
+  LatLng? _location;
+  int _formKey = 0;
+
+  @override
+  void dispose() {
+    for (final c in [_name, _city, _address, _hours, _note]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _snack(String k) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.tr(k))));
+
+  void _run(void Function() f, String ok) {
+    try {
+      f();
+      _snack(ok);
+    } on AdminPermissionDenied {
+      _snack('ad_no_access');
+    } on ArgumentError {
+      _snack('ad_invalid');
+    }
+  }
+
+  void _add() => _run(() {
+    ref
+        .read(bloodProvider.notifier)
+        .addPlace(
+          name: _name.text,
+          city: _city.text,
+          address: _address.text,
+          hours: _hours.text,
+          note: _note.text,
+          latitude: _location?.latitude,
+          longitude: _location?.longitude,
+        );
+    for (final c in [_name, _city, _address, _hours, _note]) {
+      c.clear();
+    }
+    setState(() {
+      _location = null;
+      _formKey++;
+    });
+  }, 'dp_added');
+
+  @override
+  Widget build(BuildContext context) {
+    final places = ref.watch(bloodProvider).places;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  context.tr('dp_add'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _name,
+                  decoration: InputDecoration(labelText: context.tr('dp_name')),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _city,
+                  decoration: InputDecoration(labelText: context.tr('city')),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _address,
+                  decoration: InputDecoration(
+                    labelText: context.tr('dp_address'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _hours,
+                  decoration: InputDecoration(
+                    labelText: context.tr('dp_hours'),
+                    hintText: 'السبت – الخميس · 8:00 – 14:00',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _note,
+                  decoration: InputDecoration(labelText: context.tr('dp_note')),
+                ),
+                const SizedBox(height: 8),
+                Text(context.tr('cm_facility_location')),
+                const SizedBox(height: 6),
+                LocationPicker(
+                  key: ValueKey(_formKey),
+                  onChanged: (p) => _location = p,
+                ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: _add,
+                  icon: const Icon(LucideIcons.mapPinPlus),
+                  label: Text(context.tr('dp_add')),
+                ),
+              ],
+            ),
+          ),
+        ),
+        for (final p in places)
+          Card(
+            child: ListTile(
+              leading: Icon(
+                p.active ? LucideIcons.mapPin : LucideIcons.mapPinOff,
+                color: p.active ? AppColors.primary : AppColors.grey,
+              ),
+              title: Text(p.name),
+              subtitle: Text(
+                [p.city, p.hours].where((e) => e.isNotEmpty).join(' · '),
+              ),
+              trailing: Wrap(
+                children: [
+                  Switch(
+                    value: p.active,
+                    onChanged: (v) => _run(
+                      () => ref
+                          .read(bloodProvider.notifier)
+                          .setPlaceActive(p.id, v),
+                      'ad_done',
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: context.tr('delete'),
+                    onPressed: () => _run(
+                      () => ref.read(bloodProvider.notifier).deletePlace(p.id),
+                      'ad_done',
+                    ),
+                    icon: const Icon(LucideIcons.trash2),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

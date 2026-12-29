@@ -2,10 +2,12 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/admin_provider.dart';
+import '../../../core/admin_remote.dart';
 import '../../../core/l10n.dart';
 import '../../../core/search.dart';
 import '../../../core/theme.dart';
@@ -86,6 +88,7 @@ class _MyAccountState extends ConsumerState<_MyAccount> {
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(adminProvider).me!;
+    final remote = ref.watch(adminProvider.select((s) => s.remote));
     final linked = me.totpSecret != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -115,90 +118,96 @@ class _MyAccountState extends ConsumerState<_MyAccount> {
             ],
           ),
         ),
-        Panel(
-          title: context.tr('ad_2fa'),
-          trailing: Pill(
-            label: context.tr(linked ? 'ad_2fa_app' : 'ad_2fa_demo'),
-            color: linked ? AppColors.success : AppColors.grey,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(context.tr('ad_2fa_hint')),
-              const SizedBox(height: 8),
-              if (_secret == null)
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () =>
-                          setState(() => _secret = Totp.newSecret()),
-                      icon: const Icon(Icons.qr_code_2),
-                      label: Text(
-                        context.tr(linked ? 'ad_2fa_relink' : 'ad_2fa_link'),
-                      ),
-                    ),
-                    if (linked)
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          ref.read(adminProvider.notifier).disableMyTotp();
-                          snack(context, 'ad_done');
-                        },
-                        icon: const Icon(Icons.phonelink_erase),
-                        label: Text(context.tr('ad_2fa_disable')),
-                      ),
-                  ],
-                )
-              else ...[
-                Center(
-                  child: Container(
-                    color: Colors.white,
-                    padding: const EdgeInsets.all(8),
-                    child: QrImageView(
-                      data: Totp.uri(_secret!, me.email),
-                      size: 180,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                SelectableText(
-                  _secret!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    letterSpacing: 2,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+        // Two-factor app: Supabase MFA on the server (checked by the
+        // server itself), the app's own codes in the demo.
+        if (remote) _RemoteTwoFactor(account: me.email),
+        if (!remote)
+          Panel(
+            title: context.tr('ad_2fa'),
+            trailing: Pill(
+              label: context.tr(linked ? 'ad_2fa_app' : 'ad_2fa_demo'),
+              color: linked ? AppColors.success : AppColors.grey,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(context.tr('ad_2fa_hint')),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: _code,
-                  keyboardType: TextInputType.number,
-                  textDirection: TextDirection.ltr,
-                  maxLength: 6,
-                  decoration: InputDecoration(labelText: context.tr('ad_code')),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    final ok = ref
-                        .read(adminProvider.notifier)
-                        .enableTotp(_secret!, _code.text);
-                    snack(
-                      context,
-                      ok ? 'ad_2fa_enabled' : 'ad_code_wrong',
-                      error: !ok,
-                    );
-                    if (ok) {
-                      setState(() => _secret = null);
-                      _code.clear();
-                    }
-                  },
-                  child: Text(context.tr('ad_verify')),
-                ),
+                if (_secret == null)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () =>
+                            setState(() => _secret = Totp.newSecret()),
+                        icon: const Icon(LucideIcons.qrCode),
+                        label: Text(
+                          context.tr(linked ? 'ad_2fa_relink' : 'ad_2fa_link'),
+                        ),
+                      ),
+                      if (linked)
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            ref.read(adminProvider.notifier).disableMyTotp();
+                            snack(context, 'ad_done');
+                          },
+                          icon: const Icon(LucideIcons.smartphone),
+                          label: Text(context.tr('ad_2fa_disable')),
+                        ),
+                    ],
+                  )
+                else ...[
+                  Center(
+                    child: Container(
+                      color: AppColors.surface,
+                      padding: const EdgeInsets.all(8),
+                      child: QrImageView(
+                        data: Totp.uri(_secret!, me.email),
+                        size: 180,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  SelectableText(
+                    _secret!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      letterSpacing: 2,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _code,
+                    keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
+                    maxLength: 6,
+                    decoration: InputDecoration(
+                      labelText: context.tr('ad_code'),
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: () {
+                      final ok = ref
+                          .read(adminProvider.notifier)
+                          .enableTotp(_secret!, _code.text);
+                      snack(
+                        context,
+                        ok ? 'ad_2fa_enabled' : 'ad_code_wrong',
+                        error: !ok,
+                      );
+                      if (ok) {
+                        setState(() => _secret = null);
+                        _code.clear();
+                      }
+                    },
+                    child: Text(context.tr('ad_verify')),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
         Panel(
           title: context.tr('ad_change_password'),
           child: Column(
@@ -224,10 +233,27 @@ class _MyAccountState extends ConsumerState<_MyAccount> {
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: FilledButton(
-                  onPressed: () {
-                    final ok = ref
-                        .read(adminProvider.notifier)
-                        .changeMyPassword(_current.text, _next.text);
+                  onPressed: () async {
+                    final bool ok;
+                    if (remote) {
+                      // Server account: the new password is set there.
+                      ok =
+                          _next.text.length >= 8 &&
+                          await const AdminRemote().changePassword(
+                            _current.text,
+                            _next.text,
+                          );
+                      if (ok) {
+                        ref
+                            .read(adminProvider.notifier)
+                            .record('au_password_changed', target: me.email);
+                      }
+                    } else {
+                      ok = ref
+                          .read(adminProvider.notifier)
+                          .changeMyPassword(_current.text, _next.text);
+                    }
+                    if (!context.mounted) return;
                     snack(context, ok ? 'ad_done' : 'ad_invalid', error: !ok);
                     if (ok) {
                       _current.clear();
@@ -241,6 +267,160 @@ class _MyAccountState extends ConsumerState<_MyAccount> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Two-factor sign-in on the server (Supabase MFA): link an authenticator
+/// app with a QR code, or remove it.
+class _RemoteTwoFactor extends ConsumerStatefulWidget {
+  const _RemoteTwoFactor({required this.account});
+  final String account;
+  @override
+  ConsumerState<_RemoteTwoFactor> createState() => _RemoteTwoFactorState();
+}
+
+class _RemoteTwoFactorState extends ConsumerState<_RemoteTwoFactor> {
+  bool? _linked;
+  TotpEnrollment? _enrolling;
+  bool _busy = false;
+  final _code = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    const AdminRemote().hasTotp().then(
+      (v) => mounted ? setState(() => _linked = v) : null,
+      onError: (_) {},
+    );
+  }
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (_) {
+      if (mounted) snack(context, 'ad_login_network', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final linked = _linked ?? false;
+    final notifier = ref.read(adminProvider.notifier);
+    final e = _enrolling;
+    return Panel(
+      title: context.tr('ad_2fa'),
+      trailing: Pill(
+        label: context.tr(linked ? 'ad_2fa_app' : 'ad_2fa_off'),
+        color: linked ? AppColors.success : AppColors.grey,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.tr('ad_2fa_hint')),
+          const SizedBox(height: 8),
+          if (e == null)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (!linked)
+                  FilledButton.icon(
+                    onPressed: _busy || _linked == null
+                        ? null
+                        : () => _run(() async {
+                            final r = await const AdminRemote().enrollTotp(
+                              widget.account,
+                            );
+                            if (mounted) setState(() => _enrolling = r);
+                          }),
+                    icon: const Icon(LucideIcons.qrCode),
+                    label: Text(context.tr('ad_2fa_link')),
+                  ),
+                if (linked)
+                  OutlinedButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => _run(() async {
+                            await const AdminRemote().removeMyTotp();
+                            notifier.record(
+                              'au_2fa_reset',
+                              target: widget.account,
+                            );
+                            if (!mounted) return;
+                            setState(() => _linked = false);
+                            snack(this.context, 'ad_done');
+                          }),
+                    icon: const Icon(LucideIcons.smartphone),
+                    label: Text(context.tr('ad_2fa_disable')),
+                  ),
+              ],
+            )
+          else ...[
+            Center(
+              child: Container(
+                color: AppColors.surface,
+                padding: const EdgeInsets.all(8),
+                child: QrImageView(data: e.uri, size: 180),
+              ),
+            ),
+            const SizedBox(height: 6),
+            SelectableText(
+              e.secret,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                letterSpacing: 2,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _code,
+              keyboardType: TextInputType.number,
+              textDirection: TextDirection.ltr,
+              maxLength: 6,
+              decoration: InputDecoration(labelText: context.tr('ad_code')),
+            ),
+            FilledButton(
+              onPressed: _busy
+                  ? null
+                  : () => _run(() async {
+                      final ok = await const AdminRemote().confirmTotp(
+                        e.factorId,
+                        _code.text,
+                      );
+                      if (!mounted) return;
+                      snack(
+                        this.context,
+                        ok ? 'ad_2fa_enabled' : 'ad_code_wrong',
+                        error: !ok,
+                      );
+                      if (ok) {
+                        notifier.record(
+                          'au_2fa_enabled',
+                          target: widget.account,
+                        );
+                        setState(() {
+                          _enrolling = null;
+                          _linked = true;
+                        });
+                        _code.clear();
+                      }
+                    }),
+              child: Text(context.tr('ad_verify')),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -263,7 +443,7 @@ class _Admins extends ConsumerWidget {
           alignment: AlignmentDirectional.centerStart,
           child: FilledButton.icon(
             onPressed: () => _editAdmin(context, ref, null),
-            icon: const Icon(Icons.person_add_alt),
+            icon: const Icon(LucideIcons.userPlus),
             label: Text(context.tr('ad_new_admin')),
           ),
         ),
@@ -279,9 +459,9 @@ class _Admins extends ConsumerWidget {
                       backgroundColor: a.active
                           ? AppColors.primary
                           : AppColors.grey,
-                      child: const Icon(
-                        Icons.admin_panel_settings,
-                        color: Colors.white,
+                      child: Icon(
+                        LucideIcons.shieldUser,
+                        color: AppColors.onPrimary,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -311,31 +491,64 @@ class _Admins extends ConsumerWidget {
                   children: [
                     TextButton.icon(
                       onPressed: () => _editAdmin(context, ref, a),
-                      icon: const Icon(Icons.tune),
+                      icon: const Icon(LucideIcons.slidersHorizontal),
                       label: Text(context.tr('ad_edit_permissions')),
                     ),
                     if (a.id != state.me!.id)
                       TextButton.icon(
-                        onPressed: () => guarded(
-                          context,
-                          () => notifier.setAdminActive(a.id, !a.active),
-                          ok: 'ad_done',
-                        ),
+                        onPressed: () => state.remote
+                            ? _remote(
+                                context,
+                                ref,
+                                () => const AdminRemote().setStaffActive(
+                                  a.id,
+                                  !a.active,
+                                ),
+                                a.active
+                                    ? 'au_admin_disabled'
+                                    : 'au_admin_enabled',
+                                a.email,
+                              )
+                            : guarded(
+                                context,
+                                () => notifier.setAdminActive(a.id, !a.active),
+                                ok: 'ad_done',
+                              ),
                         icon: Icon(
-                          a.active ? Icons.block : Icons.check_circle_outline,
+                          a.active ? LucideIcons.ban : LucideIcons.circleCheck,
                         ),
                         label: Text(
                           context.tr(a.active ? 'ad_disable' : 'ad_enable'),
                         ),
                       ),
-                    if (a.totpSecret != null)
+                    // Server: the general manager removes the app of a member
+                    // who lost their phone (they link a new one).
+                    if (state.remote &&
+                        a.id != state.me!.id &&
+                        state.me!.role == AdminRole.superAdmin)
+                      TextButton.icon(
+                        onPressed: () async {
+                          try {
+                            await const AdminRemote().resetStaffTotp(a.id);
+                            notifier.record('au_2fa_reset', target: a.email);
+                            if (context.mounted) snack(context, 'ad_done');
+                          } catch (_) {
+                            if (context.mounted) {
+                              snack(context, 'ad_login_network', error: true);
+                            }
+                          }
+                        },
+                        icon: const Icon(LucideIcons.smartphone),
+                        label: Text(context.tr('ad_2fa_reset')),
+                      ),
+                    if (!state.remote && a.totpSecret != null)
                       TextButton.icon(
                         onPressed: () => guarded(
                           context,
                           () => notifier.resetTwoFactor(a.id),
                           ok: 'ad_done',
                         ),
-                        icon: const Icon(Icons.phonelink_erase),
+                        icon: const Icon(LucideIcons.smartphone),
                         label: Text(context.tr('ad_2fa_reset')),
                       ),
                   ],
@@ -355,6 +568,7 @@ class _Admins extends ConsumerWidget {
     final name = TextEditingController(text: existing?.name ?? '');
     final email = TextEditingController(text: existing?.email ?? '');
     final password = TextEditingController();
+    final remote = ref.read(adminProvider).remote;
     var role = existing?.role ?? AdminRole.communications;
     var perms = {...(existing?.permissions ?? rolePermissions(role))};
     final ok = await showDialog<bool>(
@@ -382,24 +596,34 @@ class _Admins extends ConsumerWidget {
                       textDirection: TextDirection.ltr,
                       decoration: InputDecoration(labelText: ctx.tr('email')),
                     ),
-                    TextField(
-                      controller: password,
-                      obscureText: true,
-                      decoration: InputDecoration(
-                        labelText: ctx.tr('password'),
-                        helperText: ctx.tr('ad_password_rule'),
+                    if (remote)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          ctx.tr('ad_remote_new_admin_hint'),
+                          style: Theme.of(ctx).textTheme.bodySmall,
+                        ),
+                      )
+                    else
+                      TextField(
+                        controller: password,
+                        obscureText: true,
+                        decoration: InputDecoration(
+                          labelText: ctx.tr('password'),
+                          helperText: ctx.tr('ad_password_rule'),
+                        ),
                       ),
-                    ),
                   ],
                   DropdownButtonFormField<AdminRole>(
                     initialValue: role,
                     decoration: InputDecoration(labelText: ctx.tr('ad_role')),
                     items: [
                       for (final r in AdminRole.values)
-                        DropdownMenuItem(
-                          value: r,
-                          child: Text(ctx.tr('ar_${r.name}')),
-                        ),
+                        if (!remote || r != AdminRole.custom)
+                          DropdownMenuItem(
+                            value: r,
+                            child: Text(ctx.tr('ar_${r.name}')),
+                          ),
                     ],
                     onChanged: (v) => setState(() {
                       role = v ?? role;
@@ -409,17 +633,19 @@ class _Admins extends ConsumerWidget {
                     }),
                   ),
                   const SizedBox(height: 6),
+                  // On the server each member has a role (its permissions).
                   for (final p in AdminPermission.values)
-                    CheckboxListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      value: perms.contains(p),
-                      onChanged: (v) => setState(() {
-                        role = AdminRole.custom;
-                        v == true ? perms.add(p) : perms.remove(p);
-                      }),
-                      title: Text(ctx.tr('ap_${p.name}')),
-                    ),
+                    if (!remote)
+                      CheckboxListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        value: perms.contains(p),
+                        onChanged: (v) => setState(() {
+                          role = AdminRole.custom;
+                          v == true ? perms.add(p) : perms.remove(p);
+                        }),
+                        title: Text(ctx.tr('ap_${p.name}')),
+                      ),
                 ],
               ),
             ),
@@ -442,6 +668,21 @@ class _Admins extends ConsumerWidget {
       c.dispose();
     }
     if (ok != true || !context.mounted) return;
+    if (remote) {
+      final mail = existing?.email ?? e.trim();
+      await _remote(
+        context,
+        ref,
+        () => const AdminRemote().grantStaff(
+          mail,
+          existing?.name ?? n.trim(),
+          role,
+        ),
+        existing == null ? 'au_admin_created' : 'au_permissions_changed',
+        mail,
+      );
+      return;
+    }
     final notifier = ref.read(adminProvider.notifier);
     guarded(context, () {
       if (existing == null) {
@@ -456,6 +697,27 @@ class _Admins extends ConsumerWidget {
         notifier.updatePermissions(existing.id, role, perms);
       }
     }, ok: 'ad_done');
+  }
+}
+
+/// Runs a change of the team on the server, then reloads the team list.
+Future<void> _remote(
+  BuildContext context,
+  WidgetRef ref,
+  Future<void> Function() action,
+  String auditAction,
+  String target,
+) async {
+  final n = ref.read(adminProvider.notifier);
+  try {
+    n.authorize(AdminPermission.manageAdmins);
+    await action();
+    final staff = await const AdminRemote().listStaff();
+    n.setStaff([for (final r in staff) r.toAccount()]);
+    n.record(auditAction, target: target);
+    if (context.mounted) snack(context, 'ad_done');
+  } catch (_) {
+    if (context.mounted) snack(context, 'ad_remote_admin_failed', error: true);
   }
 }
 
@@ -483,7 +745,7 @@ class _Matrix extends StatelessWidget {
                   for (final r in roles)
                     DataCell(
                       rolePermissions(r).contains(p)
-                          ? const Icon(Icons.check, color: AppColors.success)
+                          ? Icon(LucideIcons.check, color: AppColors.success)
                           : const Text('—'),
                     ),
                 ],
@@ -680,12 +942,12 @@ class _Backup extends ConsumerWidget {
                     );
                   }
                 },
-                icon: const Icon(Icons.cloud_download_outlined),
+                icon: const Icon(LucideIcons.cloudDownload),
                 label: Text(context.tr('ad_backup_download')),
               ),
               OutlinedButton.icon(
                 onPressed: restore,
-                icon: const Icon(Icons.restore),
+                icon: const Icon(LucideIcons.archiveRestore),
                 label: Text(context.tr('ad_restore')),
               ),
             ],

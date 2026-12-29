@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/admin_data.dart';
 import '../../../core/admin_provider.dart';
+import '../../../core/consultations_remote.dart';
 import '../../../core/l10n.dart';
 import '../../../core/search.dart';
 import '../../../core/summons_provider.dart';
@@ -14,9 +16,9 @@ import '../admin_ui.dart';
 import 'overview_section.dart' show Pill, StageBars, stageColor;
 
 IconData caseIcon(CaseKind k) => switch (k) {
-  CaseKind.consultation => Icons.forum_outlined,
-  CaseKind.blood => Icons.bloodtype_outlined,
-  CaseKind.referral => Icons.assignment_ind_outlined,
+  CaseKind.consultation => LucideIcons.messagesSquare,
+  CaseKind.blood => LucideIcons.droplet,
+  CaseKind.referral => LucideIcons.squareUser,
 };
 
 /// "sp_cardio|type_lab" → "قلب • تحاليل".
@@ -93,7 +95,7 @@ class _CasesSectionState extends ConsumerState<CasesSection> {
         // Map of aid requests with location (patients' consent).
         OutlinedButton.icon(
           onPressed: () => context.push('/aid/map'),
-          icon: const Icon(Icons.map_outlined),
+          icon: const Icon(LucideIcons.map),
           label: Text(context.tr('aid_map')),
         ),
         if (admin.can(AdminPermission.exportReports))
@@ -171,8 +173,8 @@ class _CasesSectionState extends ConsumerState<CasesSection> {
                     color: stageColor(c.stage),
                   ),
                   if (c.urgent)
-                    const Icon(
-                      Icons.priority_high,
+                    Icon(
+                      LucideIcons.circleAlert,
                       color: AppColors.emergency,
                       size: 18,
                     ),
@@ -226,12 +228,26 @@ class _AdminCasePageState extends ConsumerState<AdminCasePage> {
         label: context.tr('ad_open_reason'),
       );
       if (reason == null || !mounted) return;
-      if (guarded(
+      Future<void>? opening;
+      if (!guarded(
         this.context,
-        () => notifier.openMedicalFile(c.code, reason),
+        () => opening = notifier.openMedicalFile(
+          c.code,
+          reason,
+          consultationId: c.kind == CaseKind.consultation ? c.id : null,
+        ),
       )) {
-        setState(() => _opened = true);
+        return;
       }
+      try {
+        // On the server: the file opens there (2 hours), then is read.
+        await opening;
+        if (admin.remote) ConsultationsRemote.refreshNow();
+      } catch (_) {
+        if (mounted) snack(this.context, 'ad_login_network', error: true);
+        return;
+      }
+      if (mounted) setState(() => _opened = true);
     }
 
     Future<void> decide(CaseStage stage) async {
@@ -310,13 +326,13 @@ class _AdminCasePageState extends ConsumerState<AdminCasePage> {
                         if (medical)
                           FilledButton.icon(
                             onPressed: open,
-                            icon: const Icon(Icons.lock_open),
+                            icon: const Icon(LucideIcons.lockOpen),
                             label: Text(context.tr('ad_open_file')),
                           )
                         else
                           Text(
                             context.tr('ad_no_access'),
-                            style: const TextStyle(color: AppColors.grey),
+                            style: TextStyle(color: AppColors.grey),
                           ),
                       ],
                     ),
@@ -348,7 +364,7 @@ class _AdminCasePageState extends ConsumerState<AdminCasePage> {
                           () => notifier.clearCaseDecision(c.id, c.code),
                           ok: 'ad_done',
                         ),
-                        icon: const Icon(Icons.undo),
+                        icon: const Icon(LucideIcons.undo2),
                         label: Text(context.tr('ad_clear_decision')),
                       ),
                   ],
@@ -362,7 +378,7 @@ class _AdminCasePageState extends ConsumerState<AdminCasePage> {
                     for (final s in summons)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.event),
+                        leading: const Icon(LucideIcons.calendar),
                         title: Text(s.issuerName),
                         subtitle: Text(
                           '${fmtDateTime(s.appointment)} • ${s.place}',

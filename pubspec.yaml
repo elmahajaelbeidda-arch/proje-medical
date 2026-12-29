@@ -56,9 +56,17 @@ dependencies:
   crypto: ^3.0.8
   archive: ^4.6.0
   web: ^1.1.2
+  shared_preferences: ^2.5.6
+  mobile_scanner: ^7.5.0
+  lucide_icons_flutter: ^4.0.3
+  http: ^1.6.0
+  cross_file: ^0.3.5+5
+  livekit_client: ^2.14.0
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to
@@ -92,6 +100,10 @@ flutter:
           weight: 600
         - asset: assets/fonts/ElMessiri-Bold.ttf
           weight: 700
+    # Only the two ornate brackets ﴿ ﴾ from Amiri (SIL OFL 1.1).
+    - family: AmiriBrackets
+      fonts:
+        - asset: assets/fonts/AmiriBrackets.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

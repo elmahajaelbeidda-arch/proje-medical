@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/admin_provider.dart';
+import '../../core/cards_remote.dart';
 import '../../core/l10n.dart';
 import '../../core/member_card_provider.dart';
 import '../../core/theme.dart';
@@ -13,7 +15,9 @@ import '../../models/admin.dart';
 import '../../models/blood.dart' show maskName;
 import '../../models/member_card.dart';
 import '../../widgets/common.dart';
+import '../../widgets/shifa_ui.dart' show MenuRow;
 import '../summons/summons_screens.dart' show loadPdfAssets;
+import 'card_scanner.dart';
 import 'member_card_pdf.dart';
 
 /// Public address of the app, used in the QR code so any phone camera opens
@@ -97,11 +101,11 @@ class MemberCardView extends StatelessWidget {
       aspectRatio: 85.6 / 54,
       child: Card(
         clipBehavior: Clip.antiAlias,
-        color: Colors.white,
+        color: AppColors.surface,
         elevation: 3,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.primary),
+          side: BorderSide(color: AppColors.primary),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -116,7 +120,7 @@ class MemberCardView extends StatelessWidget {
                     height: 32,
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(7),
                     ),
                     child: Image.asset('assets/images/logo_icon.png'),
@@ -125,16 +129,16 @@ class MemberCardView extends StatelessWidget {
                   Expanded(
                     child: Text(
                       context.tr('app_name'),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppColors.onPrimary,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
                   Text(
                     context.tr('mc_title'),
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppColors.onPrimary,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -205,7 +209,7 @@ class MemberCardView extends StatelessWidget {
                             child: QrImageView(
                               data: verifyUrl(c),
                               padding: EdgeInsets.zero,
-                              backgroundColor: Colors.white,
+                              backgroundColor: AppColors.surface,
                             ),
                           ),
                         ),
@@ -231,8 +235,8 @@ class MemberCardView extends StatelessWidget {
                 child: Text(
                   context.tr('cc_suspended'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppColors.onPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -259,7 +263,7 @@ class _CardPage extends StatelessWidget {
         Text(
           context.tr('mc_suspended_note'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.emergency),
+          style: TextStyle(color: AppColors.emergency),
         ),
       ],
       const SizedBox(height: 14),
@@ -269,7 +273,7 @@ class _CardPage extends StatelessWidget {
             child: FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
               onPressed: () => downloadMemberCard(context, card),
-              icon: const Icon(Icons.download),
+              icon: const Icon(LucideIcons.download),
               label: Text(context.tr('summons_download')),
             ),
           ),
@@ -278,7 +282,7 @@ class _CardPage extends StatelessWidget {
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50)),
               onPressed: () => printMemberCard(context, card),
-              icon: const Icon(Icons.print_outlined),
+              icon: const Icon(LucideIcons.printer),
               label: Text(context.tr('summons_print')),
             ),
           ),
@@ -309,7 +313,7 @@ class MyMemberCardScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(context.tr('mc_title'))),
       body: card == null
           ? EmptyState(
-              icon: Icons.hourglass_top,
+              icon: LucideIcons.hourglass,
               message: context.tr('mc_pending'),
             )
           : _CardPage(card: card),
@@ -319,11 +323,22 @@ class MyMemberCardScreen extends ConsumerWidget {
 
 /// Menu entry used in every account (patient, doctor, psychiatrist,
 /// facility).
+/// The same entry in the profile's menu style.
+class MyCardRow extends StatelessWidget {
+  const MyCardRow({super.key});
+  @override
+  Widget build(BuildContext context) => MenuRow(
+    icon: LucideIcons.idCard,
+    title: context.tr('mc_title'),
+    onTap: () => context.push('/my-card'),
+  );
+}
+
 class MyCardTile extends StatelessWidget {
   const MyCardTile({super.key});
   @override
   Widget build(BuildContext context) => MenuTile(
-    icon: Icons.badge_outlined,
+    icon: LucideIcons.idCard,
     title: context.tr('mc_title'),
     onTap: () => context.push('/my-card'),
   );
@@ -344,12 +359,12 @@ class _SuspendButton extends ConsumerWidget {
       child: card.suspended
           ? FilledButton.tonalIcon(
               onPressed: () {
-                n.reactivate(card.number);
+                n.reactivate(card.number, holderId: card.holderId);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(context.tr('mc_reactivated_msg'))),
                 );
               },
-              icon: const Icon(Icons.verified),
+              icon: const Icon(LucideIcons.badgeCheck),
               label: Text(context.tr('mc_reactivate')),
             )
           : OutlinedButton.icon(
@@ -357,12 +372,12 @@ class _SuspendButton extends ConsumerWidget {
                 foregroundColor: AppColors.emergency,
               ),
               onPressed: () {
-                n.suspend(card.number);
+                n.suspend(card.number, holderId: card.holderId);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(context.tr('mc_suspended_msg'))),
                 );
               },
-              icon: const Icon(Icons.block),
+              icon: const Icon(LucideIcons.ban),
               label: Text(context.tr('mc_suspend')),
             ),
     );
@@ -383,7 +398,7 @@ class CommitteeMemberCardScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(context.tr('mc_title'))),
       body: card == null
           ? EmptyState(
-              icon: Icons.badge_outlined,
+              icon: LucideIcons.idCard,
               message: context.tr('mc_pending'),
             )
           : _CardPage(
@@ -401,7 +416,7 @@ class ViewMemberCardButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton.icon(
     onPressed: () => context.push('/committee/card/$holderId'),
-    icon: const Icon(Icons.badge_outlined),
+    icon: const Icon(LucideIcons.idCard),
     label: Text(context.tr('mc_view')),
   );
 }
@@ -426,18 +441,33 @@ class _VerifyCardScreenState extends ConsumerState<VerifyCardScreen> {
   );
   (String, String)? _query;
 
+  /// Real accounts: checked by the server, which holds the signing key.
+  Future<(CardCheck, MemberCard?)>? _server;
+
   @override
   void initState() {
     super.initState();
     if (widget.number != null && widget.code != null) {
-      _query = (widget.number!.toUpperCase(), widget.code!.toUpperCase());
+      _ask((widget.number!.toUpperCase(), widget.code!.toUpperCase()));
     }
+  }
+
+  void _ask((String, String) q) {
+    _query = q;
+    _server = CardsRemote.enabled && !q.$1.startsWith('SL-F')
+        ? const CardsRemote().verify(q.$1, q.$2)
+        : null;
   }
 
   @override
   void dispose() {
     _input.dispose();
     super.dispose();
+  }
+
+  Future<void> _scan() async {
+    final q = await scanCardQr(context);
+    if (q != null && mounted) setState(() => _ask(q));
   }
 
   void _verify() {
@@ -447,7 +477,7 @@ class _VerifyCardScreenState extends ConsumerState<VerifyCardScreen> {
           .showSnackBar(SnackBar(content: Text(context.tr('mc_bad_input'))));
       return;
     }
-    setState(() => _query = q);
+    setState(() => _ask(q));
   }
 
   @override
@@ -467,26 +497,102 @@ class _VerifyCardScreenState extends ConsumerState<VerifyCardScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(context.tr('mc_verify_hint'), style: text.bodyMedium),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _input,
-            textDirection: TextDirection.ltr,
-            onSubmitted: (_) => _verify(),
-            decoration: InputDecoration(
-              labelText: context.tr('mc_verify_input'),
-              hintText: context.tr('mc_verify_input_hint'),
-              prefixIcon: const Icon(Icons.qr_code_2),
+          // Main way: scan the QR code printed on the card.
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CircleAvatar(
+                    radius: 38,
+                    backgroundColor: AppColors.secondary,
+                    child: Icon(
+                      LucideIcons.scanQrCode,
+                      size: 40,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    context.tr('mc_scan_lead'),
+                    textAlign: TextAlign.center,
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    context.tr('mc_scan_desc'),
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium,
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 54),
+                    ),
+                    onPressed: _scan,
+                    icon: const Icon(LucideIcons.scanQrCode),
+                    label: Text(context.tr('mc_scan_btn')),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
-            onPressed: _verify,
-            icon: const Icon(Icons.verified_user_outlined),
-            label: Text(context.tr('mc_verify_btn')),
+          // Backup when no camera is available.
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            initiallyExpanded: false,
+            title: Text(
+              context.tr('mc_manual_title'),
+              style: text.bodyMedium?.copyWith(color: AppColors.grey),
+            ),
+            children: [
+              TextField(
+                controller: _input,
+                textDirection: TextDirection.ltr,
+                onSubmitted: (_) => _verify(),
+                decoration: InputDecoration(
+                  labelText: context.tr('mc_verify_input'),
+                  hintText: context.tr('mc_verify_input_hint'),
+                  prefixIcon: const Icon(LucideIcons.keyboard),
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: _verify,
+                icon: const Icon(LucideIcons.shieldCheck),
+                label: Text(context.tr('mc_verify_btn')),
+              ),
+              const SizedBox(height: 8),
+            ],
           ),
-          if (result != null) ...[
+          if (_server != null) ...[
+            const SizedBox(height: 16),
+            FutureBuilder(
+              future: _server,
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return Text(
+                    context.tr('mc_verify_offline'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.emergency),
+                  );
+                }
+                final r = snap.data;
+                if (r == null) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                return _Result(check: r.$1, card: r.$2, isTeam: isTeam);
+              },
+            ),
+          ] else if (result != null) ...[
             const SizedBox(height: 16),
             _Result(check: result.$1, card: result.$2, isTeam: isTeam),
           ],
@@ -515,11 +621,13 @@ class _Result extends StatelessWidget {
       _ => AppColors.emergency,
     };
     final c = card;
+    // Result on a light tint of its colour (no thick border).
     return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: color, width: 2),
-      ),
+      color: switch (check) {
+        CardCheck.valid => AppColors.answeredSoft,
+        CardCheck.expired => AppColors.reviewingSoft,
+        _ => AppColors.emergencySoft,
+      },
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -528,7 +636,7 @@ class _Result extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  ok ? Icons.verified : Icons.gpp_bad_outlined,
+                  ok ? LucideIcons.badgeCheck : LucideIcons.shieldAlert,
                   color: color,
                   size: 36,
                 ),
@@ -570,7 +678,7 @@ class _Result extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () =>
                       context.push('/committee/card/${c.holderId}'),
-                  icon: const Icon(Icons.badge_outlined),
+                  icon: const Icon(LucideIcons.idCard),
                   label: Text(context.tr('mc_view')),
                 ),
             ],

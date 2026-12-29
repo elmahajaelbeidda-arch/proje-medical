@@ -4,10 +4,13 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import '../core/consultations_remote.dart';
 import '../core/l10n.dart';
 import '../core/theme.dart';
 import '../models/models.dart';
@@ -17,7 +20,7 @@ import '../models/models.dart';
 // ---------------------------------------------------------------------------
 
 const maxFileBytes = 10 * 1024 * 1024; // 10 MB
-const maxVoiceDuration = Duration(minutes: 3);
+const maxVoiceDuration = Duration(minutes: 1);
 
 String formatBytes(int? bytes) {
   if (bytes == null) return '';
@@ -35,16 +38,16 @@ String formatDuration(Duration d) {
 String categoryKey(AttachmentCategory c) => 'cat_${c.name}';
 
 IconData categoryIcon(AttachmentCategory c) => switch (c) {
-  AttachmentCategory.exam => Icons.monitor_heart_outlined,
-  AttachmentCategory.lab => Icons.biotech_outlined,
-  AttachmentCategory.prescription => Icons.receipt_long_outlined,
-  AttachmentCategory.other => Icons.description_outlined,
+  AttachmentCategory.exam => LucideIcons.heartPulse,
+  AttachmentCategory.lab => LucideIcons.microscope,
+  AttachmentCategory.prescription => LucideIcons.receiptText,
+  AttachmentCategory.other => LucideIcons.fileText,
 };
 
 Color categoryColor(AttachmentCategory c) => switch (c) {
   AttachmentCategory.exam => AppColors.info,
-  AttachmentCategory.lab => AppColors.teal,
-  AttachmentCategory.prescription => AppColors.green,
+  AttachmentCategory.lab => AppColors.turquoise,
+  AttachmentCategory.prescription => AppColors.primary,
   AttachmentCategory.other => AppColors.grey,
 };
 
@@ -130,12 +133,12 @@ Future<PickSource?> askImageSource(BuildContext context) {
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
+            leading: const Icon(LucideIcons.camera),
             title: Text(ctx.tr('camera')),
             onTap: () => Navigator.pop(ctx, PickSource.camera),
           ),
           ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
+            leading: const Icon(LucideIcons.images),
             title: Text(ctx.tr('gallery')),
             onTap: () => Navigator.pop(ctx, PickSource.gallery),
           ),
@@ -158,6 +161,27 @@ class AttachmentThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bytes = attachment.bytes;
+    final remote = attachment.remotePath;
+    if (attachment.kind == AttachmentKind.image &&
+        bytes == null &&
+        remote != null) {
+      // Server image: small preview through a short-lived link.
+      return FutureBuilder<String?>(
+        future: const ConsultationsRemote().fileUrl(remote),
+        builder: (context, snap) => snap.data == null
+            ? _placeholder()
+            : ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  snap.data!,
+                  width: size,
+                  height: size,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => _placeholder(),
+                ),
+              ),
+      );
+    }
     if (attachment.kind == AttachmentKind.image && bytes != null) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(12),
@@ -169,6 +193,10 @@ class AttachmentThumb extends StatelessWidget {
         ),
       );
     }
+    return _placeholder();
+  }
+
+  Widget _placeholder() {
     final isPdf = attachment.kind == AttachmentKind.pdf;
     final color = isPdf ? AppColors.grey : categoryColor(attachment.category);
     return Container(
@@ -179,8 +207,8 @@ class AttachmentThumb extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(
-        isPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
-        color: Colors.white,
+        isPdf ? LucideIcons.fileText : LucideIcons.image,
+        color: AppColors.onPrimary,
       ),
     );
   }
@@ -205,12 +233,14 @@ void showAttachmentPreview(BuildContext context, Attachment a) {
               ].where((e) => e.isNotEmpty).join(' • '),
             ),
             trailing: IconButton(
-              icon: const Icon(Icons.close),
+              icon: const Icon(LucideIcons.x),
               onPressed: () => Navigator.pop(ctx),
             ),
           ),
           Flexible(
-            child: a.kind == AttachmentKind.image && bytes != null
+            child: a.remotePath != null && bytes == null
+                ? _ServerFilePreview(a)
+                : a.kind == AttachmentKind.image && bytes != null
                 ? InteractiveViewer(
                     maxScale: 5,
                     child: Image.memory(bytes, fit: BoxFit.contain),
@@ -341,11 +371,11 @@ class _VoiceRecorderFieldState extends State<VoiceRecorderField> {
               duration: const Duration(milliseconds: 120),
               width: 44 + 16 * _level,
               height: 44 + 16 * _level,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.mic, color: AppColors.primary),
+              child: Icon(LucideIcons.mic, color: AppColors.primary),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -355,15 +385,15 @@ class _VoiceRecorderFieldState extends State<VoiceRecorderField> {
                   Text(
                     context.tr('recording'),
                     style: text.titleSmall?.copyWith(
-                      color: Colors.white,
+                      color: AppColors.onPrimary,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(
                     '${formatDuration(_elapsed)} / ${formatDuration(maxVoiceDuration)}',
                     textDirection: TextDirection.ltr,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppColors.onPrimary,
                       fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -372,12 +402,12 @@ class _VoiceRecorderFieldState extends State<VoiceRecorderField> {
             ),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.surface,
                 foregroundColor: AppColors.primary,
                 minimumSize: const Size(0, 44),
               ),
               onPressed: _stop,
-              icon: const Icon(Icons.stop_rounded),
+              icon: const Icon(LucideIcons.square),
               label: Text(context.tr('stop')),
             ),
           ],
@@ -395,14 +425,14 @@ class _VoiceRecorderFieldState extends State<VoiceRecorderField> {
             children: [
               TextButton.icon(
                 onPressed: _start,
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(LucideIcons.refreshCw),
                 label: Text(context.tr('record_again')),
               ),
               const Spacer(),
               TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: AppColors.grey),
                 onPressed: _delete,
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(LucideIcons.trash2),
                 label: Text(context.tr('delete')),
               ),
             ],
@@ -412,7 +442,7 @@ class _VoiceRecorderFieldState extends State<VoiceRecorderField> {
     }
 
     return Material(
-      color: AppColors.teal,
+      color: AppColors.turquoise,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -421,10 +451,14 @@ class _VoiceRecorderFieldState extends State<VoiceRecorderField> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 24,
-                backgroundColor: Colors.white,
-                child: Icon(Icons.mic, color: AppColors.teal, size: 28),
+                backgroundColor: AppColors.surface,
+                child: Icon(
+                  LucideIcons.mic,
+                  color: AppColors.turquoise,
+                  size: 28,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -434,7 +468,7 @@ class _VoiceRecorderFieldState extends State<VoiceRecorderField> {
                     Text(
                       context.tr('tap_to_record'),
                       style: text.titleSmall?.copyWith(
-                        color: Colors.white,
+                        color: AppColors.onPrimary,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -508,7 +542,15 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
       await _player.pause();
       return;
     }
-    final src = widget.note.source;
+    var src = widget.note.source;
+    // Voice note kept on the server: played through a short-lived link.
+    if (src.startsWith(serverAudioPrefix)) {
+      final url = await const ConsultationsRemote().fileUrl(
+        src.substring(serverAudioPrefix.length),
+      );
+      if (url == null) return;
+      src = url;
+    }
     final isUrl = kIsWeb || src.startsWith('blob:') || src.startsWith('http');
     await _player.play(isUrl ? UrlSource(src) : DeviceFileSource(src));
   }
@@ -534,13 +576,13 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
           IconButton.filled(
             style: IconButton.styleFrom(
               backgroundColor: widget.compact ? AppColors.ink : AppColors.mint,
-              foregroundColor: widget.compact ? Colors.white : AppColors.ink,
+              foregroundColor: widget.compact
+                  ? AppColors.onPrimary
+                  : AppColors.ink,
               disabledBackgroundColor: AppColors.grey,
             ),
             onPressed: playable ? _toggle : null,
-            icon: Icon(
-              _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            ),
+            icon: Icon(_playing ? LucideIcons.pause : LucideIcons.play),
           ),
           const SizedBox(width: 10),
           Flexible(
@@ -553,7 +595,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
                   if (!widget.compact)
                     Row(
                       children: [
-                        Icon(Icons.graphic_eq, color: fg, size: 18),
+                        Icon(LucideIcons.audioLines, color: fg, size: 18),
                         const SizedBox(width: 6),
                         Text(
                           context.tr('voice_note'),
@@ -594,6 +636,77 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A medical file kept on the server: images are shown here; a PDF gets an
+/// «open» button whose link is ready before the tap (Safari opens it then).
+class _ServerFilePreview extends StatefulWidget {
+  const _ServerFilePreview(this.a);
+  final Attachment a;
+  @override
+  State<_ServerFilePreview> createState() => _ServerFilePreviewState();
+}
+
+class _ServerFilePreviewState extends State<_ServerFilePreview> {
+  late final Future<String?> _url = const ConsultationsRemote().fileUrl(
+    widget.a.remotePath!,
+  );
+
+  Widget _unavailable(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(32),
+    child: Text(context.tr('file_unavailable'), textAlign: TextAlign.center),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String?>(
+      future: _url,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Padding(
+            padding: EdgeInsets.all(48),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final url = snap.data;
+        if (url == null) return _unavailable(context);
+        if (widget.a.kind == AttachmentKind.image) {
+          return InteractiveViewer(
+            maxScale: 5,
+            child: Image.network(
+              url,
+              fit: BoxFit.contain,
+              loadingBuilder: (_, child, p) => p == null
+                  ? child
+                  : const Padding(
+                      padding: EdgeInsets.all(48),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+              errorBuilder: (_, _, _) => _unavailable(context),
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AttachmentThumb(widget.a, size: 96),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => launchUrl(
+                  Uri.parse(url),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(LucideIcons.externalLink),
+                label: Text(context.tr('open_file')),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

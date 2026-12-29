@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:printing/printing.dart';
 
 import '../../core/facility_provider.dart';
@@ -12,6 +13,7 @@ import '../../core/theme.dart';
 import '../../data/mock_data.dart';
 import '../../models/summons.dart';
 import '../../widgets/common.dart';
+import '../patient/home_tab.dart' show ServiceTile;
 import 'summons_pdf.dart';
 
 // ---------------------------------------------------------------------------
@@ -114,7 +116,7 @@ class SummonsCardView extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w900,
               color: AppColors.primary,
             ),
@@ -127,7 +129,7 @@ class SummonsCardView extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      color: Colors.white,
+      color: AppColors.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -141,7 +143,7 @@ class SummonsCardView extends StatelessWidget {
                   height: 40,
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Image.asset('assets/images/logo_icon.png'),
@@ -153,16 +155,16 @@ class SummonsCardView extends StatelessWidget {
                     children: [
                       Text(
                         context.tr('summons_title'),
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppColors.onPrimary,
                           fontWeight: FontWeight.w900,
                           fontSize: 17,
                         ),
                       ),
                       Text(
                         '${context.tr('summons_number')}: ${s.code}',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppColors.onPrimary,
                           fontSize: 12,
                         ),
                       ),
@@ -185,7 +187,7 @@ class SummonsCardView extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.event, color: AppColors.primary),
+                      Icon(LucideIcons.calendar, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -207,7 +209,7 @@ class SummonsCardView extends StatelessWidget {
                       Text(
                         summonsTime(s.appointment),
                         textDirection: TextDirection.ltr,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                           color: AppColors.primary,
@@ -251,7 +253,7 @@ class SummonsCardView extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(Icons.qr_code_2, color: AppColors.primary),
+                    Icon(LucideIcons.qrCode, color: AppColors.primary),
                     const SizedBox(width: 6),
                     Text(
                       '${context.tr('summons_verification')}: ',
@@ -304,7 +306,7 @@ class SummonsScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(),
         body: EmptyState(
-          icon: Icons.lock_outline,
+          icon: LucideIcons.lock,
           message: context.tr('summons_none'),
         ),
       );
@@ -323,7 +325,7 @@ class SummonsScreen extends ConsumerWidget {
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
                   onPressed: () => downloadSummons(context, summons),
-                  icon: const Icon(Icons.download),
+                  icon: const Icon(LucideIcons.download),
                   label: Text(context.tr('summons_download')),
                 ),
               ),
@@ -334,7 +336,7 @@ class SummonsScreen extends ConsumerWidget {
                     minimumSize: const Size(0, 50),
                   ),
                   onPressed: () => printSummons(context, summons),
-                  icon: const Icon(Icons.print_outlined),
+                  icon: const Icon(LucideIcons.printer),
                   label: Text(context.tr('summons_print')),
                 ),
               ),
@@ -368,12 +370,12 @@ class SummonsTile extends StatelessWidget {
       child: ListTile(
         onTap: () => context.push('/summons/${s.id}'),
         leading: CircleAvatar(
-          backgroundColor: AppColors.teal,
+          backgroundColor: AppColors.secondary,
           child: Icon(
             s.issuer == SummonsIssuer.doctor
-                ? Icons.medical_services_outlined
-                : Icons.local_hospital_outlined,
-            color: Colors.white,
+                ? LucideIcons.briefcaseMedical
+                : LucideIcons.hospital,
+            color: AppColors.turquoise,
           ),
         ),
         title: Text(
@@ -385,7 +387,7 @@ class SummonsTile extends StatelessWidget {
           '\u2066${summonsTime(s.appointment)}\u2069\n${s.place}',
         ),
         isThreeLine: true,
-        trailing: const Icon(Icons.chevron_right),
+        trailing: const Icon(LucideIcons.chevronRightDir),
       ),
     );
   }
@@ -413,7 +415,7 @@ class SummonsListScreen extends ConsumerWidget {
           ),
           if (all.isEmpty)
             EmptyState(
-              icon: Icons.badge_outlined,
+              icon: LucideIcons.idCard,
               message: context.tr('summons_none'),
             ),
           if (upcoming.isNotEmpty) ...[
@@ -443,34 +445,16 @@ class SummonsBanner extends ConsumerWidget {
         .where((s) => s.isUpcoming())
         .firstOrNull;
     if (next == null) return const SizedBox.shrink();
+    // Same card shape as the home screen: white, 16 corners, light shadow.
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Card(
-        color: AppColors.secondary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.primary, width: 1.5),
-        ),
-        child: ListTile(
-          onTap: () => context.push('/summons/${next.id}'),
-          leading: const CircleAvatar(
-            backgroundColor: AppColors.teal,
-            child: Icon(Icons.badge_outlined, color: Colors.white),
-          ),
-          title: Text(
-            context.tr('summons_new_banner'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w900,
-              color: AppColors.primary,
-            ),
-          ),
-          subtitle: Text(
-            '${next.issuerName}\n${summonsDate(context, next.appointment)} • '
-            '\u2066${summonsTime(next.appointment)}\u2069',
-          ),
-          isThreeLine: true,
-          trailing: const Icon(Icons.chevron_right),
-        ),
+      padding: const EdgeInsets.only(top: 10),
+      child: ServiceTile(
+        icon: LucideIcons.calendarCheck,
+        title: context.tr('summons_new_banner'),
+        subtitle:
+            '${next.issuerName} • ${summonsDate(context, next.appointment)} • '
+            '\u202A${summonsTime(next.appointment)}\u202C',
+        onTap: () => context.push('/summons/${next.id}'),
       ),
     );
   }
@@ -625,7 +609,7 @@ class _SummonsFormState extends State<_SummonsForm> {
                         minimumSize: const Size(0, 50),
                       ),
                       onPressed: _pickDate,
-                      icon: const Icon(Icons.calendar_month),
+                      icon: const Icon(LucideIcons.calendarDays),
                       label: Text(
                         _date == null
                             ? context.tr('summons_date')
@@ -640,7 +624,7 @@ class _SummonsFormState extends State<_SummonsForm> {
                         minimumSize: const Size(0, 50),
                       ),
                       onPressed: _pickTime,
-                      icon: const Icon(Icons.schedule),
+                      icon: const Icon(LucideIcons.clock),
                       label: Text(
                         _time == null
                             ? context.tr('summons_time')
@@ -658,7 +642,7 @@ class _SummonsFormState extends State<_SummonsForm> {
                 decoration: InputDecoration(
                   labelText: context.tr('summons_place'),
                   hintText: context.tr('summons_place_hint'),
-                  prefixIcon: const Icon(Icons.place_outlined),
+                  prefixIcon: const Icon(LucideIcons.mapPin),
                 ),
               ),
               gap,
@@ -667,7 +651,7 @@ class _SummonsFormState extends State<_SummonsForm> {
                 validator: _required,
                 decoration: InputDecoration(
                   labelText: context.tr('city'),
-                  prefixIcon: const Icon(Icons.location_city_outlined),
+                  prefixIcon: const Icon(LucideIcons.building2),
                 ),
               ),
               gap,
@@ -684,7 +668,7 @@ class _SummonsFormState extends State<_SummonsForm> {
               FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
                 onPressed: _submit,
-                icon: const Icon(Icons.badge_outlined),
+                icon: const Icon(LucideIcons.idCard),
                 label: Text(context.tr('summons_issue')),
               ),
             ],

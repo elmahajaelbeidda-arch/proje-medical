@@ -27,6 +27,9 @@ enum AdminPermission {
   exportReports,
   sendNotifications,
   manageContent,
+
+  /// «أخبار وأنشطة شفاء»: publish, review shared stories, moderate interactions.
+  manageCommunity,
   manageSettings,
   viewAudit,
   manageBackups,
@@ -74,6 +77,7 @@ Set<AdminPermission> rolePermissions(AdminRole role) => switch (role) {
   AdminRole.communications => {
     AdminPermission.sendNotifications,
     AdminPermission.manageContent,
+    AdminPermission.manageCommunity,
   },
   AdminRole.auditor => {
     AdminPermission.viewCases,
@@ -580,6 +584,9 @@ class AssociationInfo {
   final String address;
   final String donationNumber;
 
+  /// Number dialled by the «حالة طارئة» button (empty: not set yet).
+  final String emergencyNumber;
+
   const AssociationInfo({
     this.name = 'جمعية عون وسند الخيرية',
     this.phone = '32203250',
@@ -587,6 +594,7 @@ class AssociationInfo {
     this.email = 'contact@aoun-sanad.mr',
     this.address = 'نواكشوط، موريتانيا',
     this.donationNumber = '32203250',
+    this.emergencyNumber = '',
   });
 
   Map<String, Object?> toJson() => {
@@ -596,6 +604,7 @@ class AssociationInfo {
     'email': email,
     'address': address,
     'donationNumber': donationNumber,
+    'emergencyNumber': emergencyNumber,
   };
 
   factory AssociationInfo.fromJson(Map<String, dynamic> j) => AssociationInfo(
@@ -605,6 +614,7 @@ class AssociationInfo {
     email: j['email'] as String,
     address: j['address'] as String,
     donationNumber: j['donationNumber'] as String,
+    emergencyNumber: j['emergencyNumber'] as String? ?? '',
   );
 }
 
@@ -612,31 +622,66 @@ class AppSettings {
   final Map<AppSection, bool> sections;
   final AssociationInfo info;
 
-  /// 'ar' or 'fr' for new users.
+  /// 'ar', 'fr' or 'en' for new users.
   final String defaultLanguage;
 
   /// French interface available.
   final bool frenchEnabled;
+
+  /// English interface available.
+  final bool englishEnabled;
+
+  /// Public visitor counter and which figures it shows.
+  final bool showVisitorCounter;
+  final bool showRegisteredCount;
+  final bool showBeneficiariesCount;
+
+  /// Jitsi server for doctor–patient calls (empty: the default one).
+  final String callServer;
 
   const AppSettings({
     this.sections = const {},
     this.info = const AssociationInfo(),
     this.defaultLanguage = 'ar',
     this.frenchEnabled = true,
+    this.englishEnabled = true,
+    // Hidden until the association turns it on from the dashboard.
+    this.showVisitorCounter = false,
+    this.showRegisteredCount = true,
+    this.showBeneficiariesCount = true,
+    this.callServer = '',
   });
 
   bool enabled(AppSection s) => sections[s] ?? true;
+
+  /// Languages offered to users (Arabic always).
+  List<String> get languages => [
+    'ar',
+    if (frenchEnabled) 'fr',
+    if (englishEnabled) 'en',
+  ];
 
   AppSettings copyWith({
     Map<AppSection, bool>? sections,
     AssociationInfo? info,
     String? defaultLanguage,
     bool? frenchEnabled,
+    bool? englishEnabled,
+    bool? showVisitorCounter,
+    bool? showRegisteredCount,
+    bool? showBeneficiariesCount,
+    String? callServer,
   }) => AppSettings(
     sections: sections ?? this.sections,
     info: info ?? this.info,
     defaultLanguage: defaultLanguage ?? this.defaultLanguage,
     frenchEnabled: frenchEnabled ?? this.frenchEnabled,
+    englishEnabled: englishEnabled ?? this.englishEnabled,
+    showVisitorCounter: showVisitorCounter ?? this.showVisitorCounter,
+    showRegisteredCount: showRegisteredCount ?? this.showRegisteredCount,
+    showBeneficiariesCount:
+        showBeneficiariesCount ?? this.showBeneficiariesCount,
+    callServer: callServer ?? this.callServer,
   );
 
   Map<String, Object?> toJson() => {
@@ -644,6 +689,11 @@ class AppSettings {
     'info': info.toJson(),
     'defaultLanguage': defaultLanguage,
     'frenchEnabled': frenchEnabled,
+    'englishEnabled': englishEnabled,
+    'showVisitorCounter': showVisitorCounter,
+    'showRegisteredCount': showRegisteredCount,
+    'showBeneficiariesCount': showBeneficiariesCount,
+    'callServer': callServer,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -654,5 +704,10 @@ class AppSettings {
     info: AssociationInfo.fromJson(j['info'] as Map<String, dynamic>),
     defaultLanguage: j['defaultLanguage'] as String? ?? 'ar',
     frenchEnabled: j['frenchEnabled'] as bool? ?? true,
+    englishEnabled: j['englishEnabled'] as bool? ?? true,
+    showVisitorCounter: j['showVisitorCounter'] as bool? ?? false,
+    showRegisteredCount: j['showRegisteredCount'] as bool? ?? true,
+    showBeneficiariesCount: j['showBeneficiariesCount'] as bool? ?? true,
+    callServer: j['callServer'] as String? ?? '',
   );
 }

@@ -1,14 +1,22 @@
+export 'welcome_screen.dart';
+
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../patient/home_tab.dart' show VerseText;
+
+import '../../core/accounts_remote.dart';
 import '../../core/admin_provider.dart';
 import '../../core/l10n.dart';
 import '../../models/admin.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
+import '../../models/registration.dart';
 import '../../widgets/brand.dart';
+import '../../widgets/ui_kit.dart' show FadeSlideIn, Pressable;
 
 /// The heart + cross icon of "شِفاءٌ لِلنّاس".
 class AppLogo extends StatelessWidget {
@@ -37,7 +45,6 @@ class ShifaLockup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final words = Column(
       crossAxisAlignment: vertical
           ? CrossAxisAlignment.center
@@ -51,7 +58,7 @@ class ShifaLockup extends StatelessWidget {
         Text(
           context.tr('app_tagline'),
           style: text.titleMedium?.copyWith(
-            color: dark ? AppColors.mint : AppColors.teal,
+            color: AppColors.turquoiseText,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -59,7 +66,7 @@ class ShifaLockup extends StatelessWidget {
         Text(
           context.tr('association'),
           style: text.bodyMedium?.copyWith(
-            color: dark ? Colors.white70 : AppColors.grey,
+            color: AppColors.grey,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -97,7 +104,6 @@ class ShifaHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
@@ -110,67 +116,165 @@ class ShifaHero extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
-        border: const Border(
-          bottom: BorderSide(color: AppColors.green, width: 4),
-        ),
+        boxShadow: AppColors.shadow,
       ),
       child: Column(
         children: [
           ?top,
           const SizedBox(height: 12),
           const ShifaLockup(),
-          const SizedBox(height: 20),
-          Container(
-            width: double.infinity,
-            constraints: const BoxConstraints(maxWidth: 600),
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: AlignmentDirectional.topStart,
-                end: AlignmentDirectional.bottomEnd,
-                colors: AppColors.heroGradient,
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: BrandRichText(
-              context.tr('about_shifa'),
-              textAlign: TextAlign.center,
-              style: text.bodyLarge?.copyWith(
-                color: Colors.white,
-                height: 1.8,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
+          const SizedBox(height: 14),
+          const AboutShifaCard(),
         ],
       ),
     );
   }
 }
 
+/// The introduction of the app on a mint card: dark grey text, the name in
+/// emerald, a small gold heart on top and the logo's pulse line in turquoise.
+class AboutShifaCard extends StatelessWidget {
+  const AboutShifaCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
+      children: [
+        Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(maxWidth: 600),
+          margin: const EdgeInsets.only(top: 18),
+          padding: const EdgeInsets.fromLTRB(20, 30, 20, 18),
+          decoration: BoxDecoration(
+            color: AppColors.secondary,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.primary.withValues(alpha: .10)),
+          ),
+          child: Column(
+            children: [
+              BrandRichText(
+                context.tr('about_shifa'),
+                textAlign: TextAlign.center,
+                style: text.bodyLarge?.copyWith(
+                  color: AppColors.text,
+                  height: 1.85,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const SizedBox(
+                height: 18,
+                width: 160,
+                child: CustomPaint(painter: _MiniPulsePainter()),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.turquoise, width: 2),
+            boxShadow: AppColors.shadow,
+          ),
+          child: Icon(LucideIcons.heart, color: AppColors.turquoise, size: 20),
+        ),
+      ],
+    );
+  }
+}
+
+class _MiniPulsePainter extends CustomPainter {
+  const _MiniPulsePainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height, y = h / 2;
+    final p = Path()
+      ..moveTo(0, y)
+      ..lineTo(w * .36, y)
+      ..lineTo(w * .43, y - h * .45)
+      ..lineTo(w * .52, y + h * .5)
+      ..lineTo(w * .59, y - h * .2)
+      ..lineTo(w * .64, y)
+      ..lineTo(w, y);
+    canvas.drawPath(
+      p,
+      Paint()
+        ..color = AppColors.turquoise
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 // ---------------------------------------------------------------------------
 // Splash
 // ---------------------------------------------------------------------------
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 1800), () {
-      if (mounted) context.go('/onboarding');
-    });
+    _start();
+  }
+
+  /// Server: a person already signed in on this phone goes straight to
+  /// their space; otherwise the introduction.
+  Future<void> _start() async {
+    final wait = Future.delayed(const Duration(milliseconds: 1800));
+    final p = AccountsRemote.enabled
+        ? await const AccountsRemote().current()
+        : null;
+    await wait;
+    if (!mounted) return;
+    if (p == null || p.status == ReviewStatus.rejected || p.suspended) {
+      // A suspended account is signed out (the server refuses it anyway).
+      if (p != null && p.suspended) await const AccountsRemote().signOut();
+      if (!mounted) return;
+      context.go('/onboarding');
+      return;
+    }
+    ref.read(registrationsProvider.notifier).upsert(p.toRegistration());
+    ref
+        .read(authProvider.notifier)
+        .loginAs(
+          role: p.role,
+          name: p.name,
+          phone: p.phone,
+          idNumber: p.nationalId,
+          registrationId: p.userId,
+          specialtyId: p.specialtyId,
+        );
+    final auth = ref.read(authProvider);
+    context.go(
+      auth.isPsychDoctor
+          ? '/psych/doctor'
+          : auth.isDoctor
+          ? '/doctor'
+          : '/patient',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -179,11 +283,11 @@ class _SplashScreenState extends State<SplashScreen> {
             children: [
               const ShifaLockup(iconSize: 150, vertical: true),
               const SizedBox(height: 48),
-              const SizedBox(
+              SizedBox(
                 width: 28,
                 height: 28,
                 child: CircularProgressIndicator(
-                  color: AppColors.teal,
+                  color: AppColors.turquoise,
                   strokeWidth: 3,
                 ),
               ),
@@ -211,9 +315,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   /// Page 0 is the platform introduction; the others follow.
   static const _pages = [
-    (Icons.volunteer_activism_rounded, 'onb1_title', 'onb1_body'),
-    (Icons.document_scanner_rounded, 'onb2_title', 'onb2_body'),
-    (Icons.health_and_safety_rounded, 'onb3_title', 'onb3_body'),
+    (LucideIcons.handHeart, 'onb1_title', 'onb1_body'),
+    (LucideIcons.scanText, 'onb2_title', 'onb2_body'),
+    (LucideIcons.shieldPlus, 'onb3_title', 'onb3_body'),
   ];
 
   @override
@@ -226,7 +330,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _next() {
     if (_page == _count - 1) {
-      context.go('/role');
+      context.go('/welcome');
     } else {
       _controller.nextPage(
         duration: const Duration(milliseconds: 350),
@@ -237,11 +341,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final locale = ref.watch(localeProvider);
 
     return Scaffold(
+      // Same background as the home screen.
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -249,19 +354,49 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             children: [
               Row(
                 children: [
-                  TextButton.icon(
-                    onPressed: () => ref
-                        .read(localeProvider.notifier)
-                        .set(Locale(locale.languageCode == 'ar' ? 'fr' : 'ar')),
-                    icon: const Icon(Icons.language),
-                    label: Text(
-                      locale.languageCode == 'ar' ? 'Français' : 'العربية',
+                  // Choose among the languages offered by the association.
+                  PopupMenuButton<String>(
+                    tooltip: context.tr('language'),
+                    initialValue: locale.languageCode,
+                    onSelected: (l) =>
+                        ref.read(localeProvider.notifier).set(Locale(l)),
+                    itemBuilder: (_) => [
+                      for (final l in ref.read(appSettingsProvider).languages)
+                        PopupMenuItem(
+                          value: l,
+                          child: Text(AppStrings.languageNames[l]!),
+                        ),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(LucideIcons.globe, color: AppColors.turquoise),
+                          const SizedBox(width: 6),
+                          Text(
+                            AppStrings.languageNames[locale.languageCode] ??
+                                'العربية',
+                            style: TextStyle(
+                              color: AppColors.turquoiseText,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Icon(
+                            LucideIcons.chevronDown,
+                            color: AppColors.turquoise,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const Spacer(),
                   if (_page < _count - 1)
                     TextButton(
-                      onPressed: () => context.go('/role'),
+                      onPressed: () => context.go('/welcome'),
                       child: Text(context.tr('skip')),
                     ),
                 ],
@@ -281,10 +416,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           width: 220,
                           height: 220,
                           decoration: BoxDecoration(
-                            color: AppColors.secondary,
+                            color: AppColors.mint,
                             shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.surface,
+                              width: 10,
+                            ),
+                            boxShadow: AppColors.shadow,
                           ),
-                          child: Icon(icon, size: 110, color: scheme.primary),
+                          child: Icon(
+                            icon,
+                            size: 104,
+                            color: AppColors.turquoise,
+                          ),
                         ),
                         const SizedBox(height: 40),
                         Text(
@@ -299,7 +443,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           context.tr(body),
                           textAlign: TextAlign.center,
                           style: text.bodyLarge?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                            color: AppColors.text,
+                            height: 1.7,
                           ),
                         ),
                       ],
@@ -318,8 +463,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       height: 8,
                       decoration: BoxDecoration(
                         color: i == _page
-                            ? scheme.primary
-                            : scheme.outlineVariant,
+                            ? AppColors.primary
+                            : (i < _page
+                                  ? AppColors.turquoise
+                                  : AppColors.mint),
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
@@ -338,39 +485,87 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-/// First onboarding page: logo, name and the introduction of the platform.
+/// First onboarding page: logo, name, the verse, a short pulse line and
+/// one sentence (the full introduction is on the «about the app» page).
 class _IntroPage extends StatelessWidget {
   const _IntroPage();
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    Widget step(int i, Widget child) => FadeSlideIn(
+      index: i,
+      step: const Duration(milliseconds: 80),
+      rise: 12,
+      child: child,
+    );
     return Center(
       child: SingleChildScrollView(
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const ShifaLockup(iconSize: 120, vertical: true),
-            const SizedBox(height: 24),
-            Container(
-              width: double.infinity,
-              constraints: const BoxConstraints(maxWidth: 600),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: AlignmentDirectional.topStart,
-                  end: AlignmentDirectional.bottomEnd,
-                  colors: AppColors.heroGradient,
+            step(
+              0,
+              Container(
+                width: 200,
+                height: 200,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.secondary,
+                  shape: BoxShape.circle,
                 ),
-                borderRadius: BorderRadius.circular(20),
+                child: const AppLogo(size: 120),
               ),
-              child: BrandRichText(
-                context.tr('about_shifa'),
+            ),
+            const SizedBox(height: 24),
+            step(
+              1,
+              BrandName(
+                fontSize: 34,
+                color: AppColors.primary,
                 textAlign: TextAlign.center,
-                style: text.bodyLarge?.copyWith(
-                  color: Colors.white,
-                  height: 1.8,
-                  fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 12),
+            step(
+              2,
+              VerseText(
+                style: TextStyle(
+                  fontSize: 17,
+                  height: 1.7,
+                  color: AppColors.turquoiseText,
                 ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            step(
+              3,
+              Column(
+                children: [
+                  SizedBox(
+                    width: 80,
+                    height: 16,
+                    child: CustomPaint(
+                      painter: _ShortPulsePainter(
+                        AppColors.turquoise.withValues(alpha: .4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 360),
+                    child: Text(
+                      context.tr('about_short'),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.6,
+                        color: AppColors.grey,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -380,8 +575,36 @@ class _IntroPage extends StatelessWidget {
   }
 }
 
+class _ShortPulsePainter extends CustomPainter {
+  const _ShortPulsePainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height, y = h / 2;
+    final p = Path()
+      ..moveTo(0, y)
+      ..lineTo(w * .32, y)
+      ..lineTo(w * .42, y - h * .42)
+      ..lineTo(w * .54, y + h * .45)
+      ..lineTo(w * .63, y)
+      ..lineTo(w, y);
+    canvas.drawPath(
+      p,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ShortPulsePainter o) => o.color != color;
+}
+
 // ---------------------------------------------------------------------------
-// Role selection
+// New account: choose the kind of account
 // ---------------------------------------------------------------------------
 
 class RoleSelectScreen extends ConsumerWidget {
@@ -394,93 +617,79 @@ class RoleSelectScreen extends ConsumerWidget {
 
     void choose(UserRole role) {
       ref.read(authProvider.notifier).selectRole(role);
-      context.push('/login');
+      context.push('/register');
     }
 
     return Scaffold(
+      appBar: AppBar(title: Text(context.tr('create_account'))),
       body: ListView(
-        padding: EdgeInsets.zero,
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [
-          const ShifaHero(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  context.tr('who_are_you'),
-                  textAlign: TextAlign.center,
-                  style: text.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  context.tr('choose_role'),
-                  textAlign: TextAlign.center,
-                  style: text.bodyLarge,
-                ),
-                const SizedBox(height: 20),
-                _RoleCard(
-                  icon: Icons.personal_injury_outlined,
-                  title: context.tr('role_patient'),
-                  subtitle: context.tr('role_patient_desc'),
-                  color: AppColors.patient,
-                  darkColor: AppColors.patientDark,
-                  onTap: () => choose(UserRole.patient),
-                ),
-                const SizedBox(height: 14),
-                _RoleCard(
-                  icon: Icons.medical_services_outlined,
-                  title: context.tr('role_doctor'),
-                  subtitle: context.tr('role_doctor_desc'),
-                  color: AppColors.doctor,
-                  darkColor: AppColors.doctorDark,
-                  onTap: () => choose(UserRole.doctor),
-                ),
-                const SizedBox(height: 14),
-                if (settings.enabled(AppSection.blood)) ...[
-                  // Blood donation only (no blood request here).
-                  _RoleCard(
-                    icon: Icons.bloodtype_outlined,
-                    title: context.tr('role_donor'),
-                    subtitle: context.tr('role_donor_desc'),
-                    color: AppColors.secondary,
-                    darkColor: AppColors.primary,
-                    onTap: () => context.push('/blood'),
-                  ),
-                ],
-                if (settings.enabled(AppSection.facilities)) ...[
-                  const SizedBox(height: 14),
-                  _RoleCard(
-                    icon: Icons.local_hospital_outlined,
-                    title: context.tr('role_facility'),
-                    subtitle: context.tr('role_facility_desc'),
-                    color: AppColors.secondary,
-                    darkColor: AppColors.primary,
-                    onTap: () => context.push('/facility'),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: () => context.push('/about'),
-                  icon: const Icon(Icons.groups_outlined),
-                  label: Text(context.tr('about_association')),
-                ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: () => context.push('/verify-card'),
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(context.tr('mc_verify_link')),
-                ),
-                TextButton.icon(
-                  onPressed: () => context.push('/disclaimer'),
-                  icon: const Icon(Icons.info_outline),
-                  label: Text(context.tr('disclaimer')),
-                ),
-              ],
+          Text(
+            context.tr('who_are_you'),
+            textAlign: TextAlign.center,
+            style: text.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w900,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            context.tr('choose_role'),
+            textAlign: TextAlign.center,
+            style: text.bodyLarge,
+          ),
+          const SizedBox(height: 20),
+          _RoleCard(
+            icon: LucideIcons.userRound,
+            title: context.tr('role_patient'),
+            subtitle: context.tr('role_patient_desc'),
+            color: AppColors.patient,
+            darkColor: AppColors.patientDark,
+            onTap: () => choose(UserRole.patient),
+          ),
+          const SizedBox(height: 14),
+          _RoleCard(
+            icon: LucideIcons.briefcaseMedical,
+            title: context.tr('role_doctor'),
+            subtitle: context.tr('role_doctor_desc'),
+            color: AppColors.doctor,
+            darkColor: AppColors.doctorDark,
+            onTap: () => choose(UserRole.doctor),
+          ),
+          if (settings.enabled(AppSection.blood)) ...[
+            const SizedBox(height: 14),
+            _RoleCard(
+              icon: LucideIcons.droplet,
+              title: context.tr('role_donor'),
+              subtitle: context.tr('role_donor_desc'),
+              color: AppColors.secondary,
+              darkColor: AppColors.primary,
+              onTap: () => context.push('/blood/donor'),
+            ),
+          ],
+          if (settings.enabled(AppSection.facilities)) ...[
+            const SizedBox(height: 14),
+            _RoleCard(
+              icon: LucideIcons.hospital,
+              title: context.tr('role_facility'),
+              subtitle: context.tr('role_facility_desc'),
+              color: AppColors.secondary,
+              darkColor: AppColors.primary,
+              onTap: () => context.push('/facility/register'),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(context.tr('have_account')),
+              TextButton(
+                onPressed: () => context.push('/login'),
+                child: Text(context.tr('login')),
+              ),
+            ],
           ),
         ],
       ),
@@ -507,45 +716,60 @@ class _RoleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: darkColor, width: 2),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(18),
+    // Same card shape as the home screen: white, 16 corners, light shadow.
+    return Pressable(
+      haptic: true,
+      onTap: onTap,
+      semanticLabel: title,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(Radii.card),
+          boxShadow: AppColors.shadow,
+        ),
+        child: ConstrainedBox(
+          // Same height for every card.
+          constraints: const BoxConstraints(minHeight: 92),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppColors.secondary,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, size: 24, color: darkColor),
                 ),
-                child: Icon(icon, size: 34, color: AppColors.ink),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: text.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(subtitle, style: text.bodyMedium),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        style: text.bodySmall?.copyWith(height: 1.5),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right, color: darkColor),
-            ],
+                Icon(
+                  LucideIcons.chevronRightDir,
+                  size: 20,
+                  color: AppColors.grey,
+                ),
+              ],
+            ),
           ),
         ),
       ),

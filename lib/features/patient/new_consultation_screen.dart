@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +10,7 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ui_kit.dart' show showSuccess;
 import '../../widgets/media.dart';
 
 class NewConsultationScreen extends ConsumerStatefulWidget {
@@ -88,27 +90,12 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
           profile: ref.read(healthProfileProvider),
         );
 
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        icon: const Icon(
-          Icons.check_circle,
-          color: AppColors.success,
-          size: 64,
-        ),
-        title: Text(ctx.tr('request_sent')),
-        content: Text(ctx.tr('request_sent_body'), textAlign: TextAlign.center),
-        actions: [
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              context.pushReplacement('/patient/consultation/$id');
-            },
-            child: Text(ctx.tr('view_request')),
-          ),
-        ],
-      ),
+    showSuccess(
+      context,
+      title: context.tr('request_sent'),
+      message: context.tr('request_sent_body'),
+      actionLabel: context.tr('view_request'),
+      onAction: () => context.pushReplacement('/patient/consultation/$id'),
     );
   }
 
@@ -249,16 +236,13 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
           Card(
             color: AppColors.secondary,
             child: ListTile(
-              leading: const Icon(
-                Icons.psychology_outlined,
-                color: AppColors.primary,
-              ),
+              leading: Icon(LucideIcons.brain, color: AppColors.primary),
               title: Text(
                 context.tr('psych_title'),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               subtitle: Text(context.tr('psych_card_desc')),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(LucideIcons.chevronRightDir),
               onTap: () => context.pushReplacement('/patient/psych/new'),
             ),
           ),
@@ -291,18 +275,24 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
                   onTap: () => setState(() => _specialty = s.id),
                   child: Padding(
                     padding: const EdgeInsets.all(8),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(s.icon, size: 32, color: scheme.primary),
-                        const SizedBox(height: 8),
-                        Text(
-                          context.tr(s.key),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ],
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(s.icon, size: 32, color: scheme.primary),
+                          const SizedBox(height: 8),
+                          Text(
+                            context.tr(s.key),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -373,13 +363,13 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.warning_amber_rounded, color: Colors.white),
+                Icon(LucideIcons.triangleAlert, color: AppColors.onPrimary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     context.tr('urgent_warning'),
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppColors.onPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -409,14 +399,16 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
                 avatar: Icon(
                   categoryIcon(c),
                   size: 18,
-                  color: _category == c ? Colors.white : categoryColor(c),
+                  color: _category == c
+                      ? AppColors.onPrimary
+                      : categoryColor(c),
                 ),
                 label: Text(context.tr(categoryKey(c))),
                 selected: _category == c,
                 showCheckmark: false,
                 selectedColor: categoryColor(c),
                 labelStyle: TextStyle(
-                  color: _category == c ? Colors.white : null,
+                  color: _category == c ? AppColors.onPrimary : null,
                   fontWeight: FontWeight.w700,
                 ),
                 onSelected: (_) => setState(() => _category = c),
@@ -428,7 +420,7 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
           children: [
             Expanded(
               child: _UploadButton(
-                icon: Icons.photo_camera_outlined,
+                icon: LucideIcons.camera,
                 label: context.tr('camera'),
                 onTap: () => _addFiles(PickSource.camera),
               ),
@@ -436,7 +428,7 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: _UploadButton(
-                icon: Icons.photo_library_outlined,
+                icon: LucideIcons.images,
                 label: context.tr('gallery'),
                 onTap: () => _addFiles(PickSource.gallery),
               ),
@@ -444,7 +436,7 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: _UploadButton(
-                icon: Icons.upload_file_outlined,
+                icon: LucideIcons.fileUp,
                 label: context.tr('pdf_file'),
                 onTap: () => _addFiles(PickSource.files),
               ),
@@ -505,7 +497,7 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
         const SizedBox(height: 12),
         InfoCard(
           title: context.tr('symptoms'),
-          icon: Icons.notes,
+          icon: LucideIcons.notepadText,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -525,7 +517,7 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
         const SizedBox(height: 12),
         InfoCard(
           title: context.tr('attachments'),
-          icon: Icons.attach_file,
+          icon: LucideIcons.paperclip,
           child: _files.isEmpty
               ? Text(context.tr('no_files'))
               : Wrap(
@@ -549,7 +541,7 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
           child: SwitchListTile(
             value: _hideName,
             onChanged: (v) => setState(() => _hideName = v),
-            secondary: const Icon(Icons.visibility_off_outlined),
+            secondary: const Icon(LucideIcons.eyeOff),
             title: Text(context.tr('hide_name')),
             subtitle: Text(context.tr('hide_name_desc')),
           ),
@@ -599,7 +591,7 @@ class _UrgencyOption extends StatelessWidget {
           child: Column(
             children: [
               Icon(
-                selected ? Icons.check_circle : Icons.circle,
+                selected ? LucideIcons.circleCheck : LucideIcons.circle,
                 color: selected ? AppColors.on(color) : color,
                 size: selected ? 18 : 14,
               ),

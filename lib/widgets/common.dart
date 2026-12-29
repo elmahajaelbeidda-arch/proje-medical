@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/l10n.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
+import 'shifa_ui.dart' show StatusDot;
+import 'ui_kit.dart' show EmptyView;
 import '../data/mock_data.dart';
 import '../models/models.dart';
 import '../models/registration.dart';
@@ -22,7 +25,7 @@ Color statusColor(ConsultationStatus s) => switch (s) {
   ConsultationStatus.pending => AppColors.warning,
   ConsultationStatus.accepted => AppColors.info,
   ConsultationStatus.answered => AppColors.success,
-  ConsultationStatus.closed => Colors.grey,
+  ConsultationStatus.closed => AppColors.grey,
 };
 
 Color urgencyColor(Urgency u) => switch (u) {
@@ -32,9 +35,9 @@ Color urgencyColor(Urgency u) => switch (u) {
 };
 
 IconData typeIcon(ConsultationType t) => switch (t) {
-  ConsultationType.lab => Icons.biotech_outlined,
-  ConsultationType.imaging => Icons.document_scanner_outlined,
-  ConsultationType.general => Icons.chat_outlined,
+  ConsultationType.lab => LucideIcons.microscope,
+  ConsultationType.imaging => LucideIcons.scanText,
+  ConsultationType.general => LucideIcons.messageCircle,
 };
 
 // ---------------------------------------------------------------------------
@@ -90,7 +93,7 @@ class UrgencyPill extends StatelessWidget {
   Widget build(BuildContext context) => Pill(
     label: context.tr(urgencyKey(urgency)),
     color: urgencyColor(urgency),
-    icon: urgency == Urgency.urgent ? Icons.bolt : null,
+    icon: urgency == Urgency.urgent ? LucideIcons.zap : null,
   );
 }
 
@@ -121,35 +124,27 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+/// Empty state of any list: illustration + friendly sentence (+ action).
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.message});
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
   final IconData icon;
   final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(
-              radius: 44,
-              backgroundColor: AppColors.mint,
-              child: Icon(icon, size: 44, color: AppColors.ink),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => EmptyView(
+    icon: icon,
+    message: message,
+    actionLabel: actionLabel,
+    onAction: onAction,
+  );
 }
 
 class InfoCard extends StatelessWidget {
@@ -180,10 +175,12 @@ class InfoCard extends StatelessWidget {
                   Icon(icon, color: c, size: 20),
                   const SizedBox(width: 8),
                 ],
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w800, color: c),
+                Flexible(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w800, color: c),
+                  ),
                 ),
               ],
             ),
@@ -230,7 +227,7 @@ class DoctorAvatar extends StatelessWidget {
               ),
               padding: const EdgeInsets.all(1.5),
               child: Icon(
-                Icons.verified,
+                LucideIcons.badgeCheck,
                 size: radius * .55,
                 color: AppColors.info,
               ),
@@ -313,7 +310,7 @@ class AttachmentTile extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 categoryPill,
-                                Icon(Icons.arrow_drop_down, color: catColor),
+                                Icon(LucideIcons.chevronDown, color: catColor),
                               ],
                             ),
                           ),
@@ -329,11 +326,11 @@ class AttachmentTile extends StatelessWidget {
                 ),
               ),
               if (onRemove != null)
-                IconButton(icon: const Icon(Icons.close), onPressed: onRemove)
+                IconButton(icon: const Icon(LucideIcons.x), onPressed: onRemove)
               else
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Icon(Icons.zoom_in),
+                  child: Icon(LucideIcons.zoomIn),
                 ),
             ],
           ),
@@ -436,21 +433,21 @@ class ConsultationCard extends StatelessWidget {
                   if (c.voiceNote != null)
                     Pill(
                       label: context.tr('voice_note'),
-                      color: AppColors.teal,
-                      icon: Icons.mic,
+                      color: AppColors.turquoise,
+                      icon: LucideIcons.mic,
                     ),
                   if (c.attachments.isNotEmpty)
                     Pill(
                       label:
                           '${c.attachments.length} ${context.tr('files_count')}',
                       color: AppColors.ink,
-                      icon: Icons.attach_file,
+                      icon: LucideIcons.paperclip,
                     ),
                   if (!showPatient && doctor != null)
                     Pill(
                       label: doctor.name,
                       color: AppColors.info,
-                      icon: Icons.person_outline,
+                      icon: LucideIcons.user,
                     ),
                 ],
               ),
@@ -470,16 +467,39 @@ class DoctorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    final on = doctor.available;
+    return Material(
+      // Available doctors stand out with a light green background.
+      color: on ? AppColors.secondary : Colors.white,
+      borderRadius: BorderRadius.circular(24),
       child: InkWell(
+        borderRadius: BorderRadius.circular(24),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              DoctorAvatar(doctor),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(color: Color(0x1A126B50), blurRadius: 10),
+                      ],
+                    ),
+                    child: DoctorAvatar(doctor),
+                  ),
+                  PositionedDirectional(
+                    start: 0,
+                    bottom: 2,
+                    child: StatusDot(on: on),
+                  ),
+                ],
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -493,45 +513,102 @@ class DoctorCard extends StatelessWidget {
                     ),
                     Text(
                       '${context.tr(Specialty.byId(doctor.specialtyId).key)} • ${doctor.cityFor(Localizations.localeOf(context).languageCode)}',
-                      style: text.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                      style: text.bodySmall?.copyWith(color: AppColors.grey),
                     ),
                     const SizedBox(height: 6),
-                    Row(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      runSpacing: 2,
                       children: [
-                        const Icon(
-                          Icons.star_rounded,
+                        Icon(
+                          LucideIcons.star,
                           size: 18,
                           color: AppColors.accent,
                         ),
                         Text(' ${doctor.rating}  ', style: text.labelMedium),
                         Icon(
-                          Icons.forum_outlined,
+                          LucideIcons.messagesSquare,
                           size: 16,
-                          color: scheme.onSurfaceVariant,
+                          color: AppColors.grey,
                         ),
                         Text(
-                          ' ${doctor.consultationsCount}',
+                          ' ${doctor.consultationsCount}  ',
                           style: text.labelMedium,
+                        ),
+                        Text(
+                          context.tr(on ? 'available_now' : 'unavailable'),
+                          style: text.labelMedium?.copyWith(
+                            color: on ? AppColors.vivid : AppColors.grey,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-              Pill(
-                label: context.tr(
-                  doctor.available ? 'available_now' : 'unavailable',
-                ),
-                color: doctor.available ? AppColors.success : Colors.grey,
-              ),
+              Icon(LucideIcons.chevronRightDir, color: AppColors.grey),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Round doctor faces in a horizontal row ("available now").
+class DoctorBubble extends StatelessWidget {
+  const DoctorBubble({
+    super.key,
+    required this.doctor,
+    this.onTap,
+    this.selected = false,
+  });
+  final Doctor doctor;
+  final VoidCallback? onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(40),
+    onTap: onTap,
+    child: SizedBox(
+      width: 78,
+      child: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.surface,
+                  border: Border.all(
+                    color: selected ? AppColors.primary : AppColors.border,
+                    width: selected ? 2.5 : 1.5,
+                  ),
+                ),
+                child: DoctorAvatar(doctor, radius: 28),
+              ),
+              PositionedDirectional(
+                start: 2,
+                bottom: 2,
+                child: StatusDot(on: doctor.available),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            doctor.name.replaceFirst('د. ', ''),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 void showDoctorSheet(BuildContext context, Doctor doctor) {
@@ -560,7 +637,7 @@ void showDoctorSheet(BuildContext context, Doctor doctor) {
               Pill(
                 label: ctx.tr('verified_doctor'),
                 color: AppColors.info,
-                icon: Icons.verified,
+                icon: LucideIcons.badgeCheck,
               ),
             ],
             const SizedBox(height: 16),
@@ -587,7 +664,7 @@ void showDoctorSheet(BuildContext context, Doctor doctor) {
               children: [
                 for (final a in doctor.availability)
                   Chip(
-                    avatar: const Icon(Icons.schedule, size: 18),
+                    avatar: const Icon(LucideIcons.clock, size: 18),
                     label: Text(a),
                   ),
               ],
@@ -598,7 +675,7 @@ void showDoctorSheet(BuildContext context, Doctor doctor) {
                 Navigator.pop(ctx);
                 context.push('/patient/new');
               },
-              icon: const Icon(Icons.add_comment_outlined),
+              icon: const Icon(LucideIcons.messageSquarePlus),
               label: Text(ctx.tr('request_consultation')),
             ),
           ],
@@ -688,18 +765,25 @@ class MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? Theme.of(context).colorScheme.primary;
+    // Icon in a 44 mint square, as on the home screen.
+    final c = color ?? AppColors.primary;
     return ListTile(
       onTap: onTap,
-      leading: CircleAvatar(
-        backgroundColor: c,
-        child: Icon(icon, color: AppColors.on(c), size: 22),
+      minTileHeight: 56,
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: AppColors.secondary,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, color: c, size: 22),
       ),
       title: Text(
         title,
         style: TextStyle(fontWeight: FontWeight.w600, color: color),
       ),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: Icon(LucideIcons.chevronRightDir, color: AppColors.grey),
     );
   }
 }
@@ -720,30 +804,30 @@ class IdVerifiedBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.badge_outlined, color: Colors.white, size: 18),
+          Icon(LucideIcons.idCard, color: AppColors.onPrimary, size: 18),
           const SizedBox(width: 8),
           Text(
             '${context.tr('id_card')}  ',
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppColors.onPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),
           Text(
             auth.maskedId,
             textDirection: TextDirection.ltr,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppColors.onPrimary,
               fontWeight: FontWeight.w800,
             ),
           ),
           if (auth.phoneVerified) ...[
             const SizedBox(width: 8),
-            const Icon(Icons.verified, color: Colors.white, size: 18),
+            Icon(LucideIcons.badgeCheck, color: AppColors.onPrimary, size: 18),
             const SizedBox(width: 2),
             Text(
               context.tr('verified'),
-              style: const TextStyle(color: Colors.white),
+              style: TextStyle(color: AppColors.onPrimary),
             ),
           ],
         ],
@@ -763,32 +847,72 @@ class AccountReviewBanner extends ConsumerWidget {
     if (status == ReviewStatus.approved) return const SizedBox.shrink();
     final pending = status == ReviewStatus.pending;
     final isDoctor = ref.watch(authProvider).isDoctor;
-    return Card(
-      color: pending ? AppColors.warning : AppColors.grey,
-      child: ListTile(
-        leading: Icon(
-          pending ? Icons.hourglass_top : Icons.block,
-          color: pending ? AppColors.ink : Colors.white,
-        ),
-        title: Text(
-          context.tr(
-            pending ? 'account_pending_title' : 'account_rejected_title',
+    // Light background and dark text: easy to read, in the app's colours
+    // (mint while checking, grey when refused).
+    final tone = pending ? AppColors.reviewingText : AppColors.grey;
+    final soft = pending ? AppColors.reviewingSoft : AppColors.background;
+    return Container(
+      // Its own space below (nothing at all once the account is approved).
+      margin: const EdgeInsets.only(bottom: Space.m),
+      padding: const EdgeInsets.all(Space.m),
+      decoration: BoxDecoration(
+        color: soft,
+        borderRadius: BorderRadius.circular(Radii.card),
+        border: Border.all(color: tone.withValues(alpha: .28)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              pending ? LucideIcons.hourglass : LucideIcons.ban,
+              size: 22,
+              color: tone,
+            ),
           ),
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: pending ? AppColors.ink : Colors.white,
+          const SizedBox(width: Space.s),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr(
+                    pending
+                        ? 'account_pending_title'
+                        : 'account_rejected_title',
+                  ),
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                  ),
+                ),
+                const SizedBox(height: Space.xxs),
+                Text(
+                  context.tr(
+                    !pending
+                        ? 'account_rejected_body'
+                        : isDoctor
+                        ? 'account_pending_doctor'
+                        : 'account_pending_patient',
+                  ),
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.65,
+                    color: AppColors.text.withValues(alpha: .8),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        subtitle: Text(
-          context.tr(
-            !pending
-                ? 'account_rejected_body'
-                : isDoctor
-                ? 'account_pending_doctor'
-                : 'account_pending_patient',
-          ),
-          style: TextStyle(color: pending ? AppColors.ink : Colors.white),
-        ),
+        ],
       ),
     );
   }

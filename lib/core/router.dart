@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/about/about_app_screen.dart';
 import '../features/about/about_screen.dart';
 import '../features/aid/aid_screens.dart';
 import '../features/auth/auth_screens.dart';
+import '../features/care_map/care_map.dart';
+import '../features/calls/live_call_screen.dart';
 import '../features/cards/member_card_screens.dart';
 import '../features/blood/blood_screens.dart';
 import '../features/doctor/doctor_shell.dart';
@@ -11,10 +14,12 @@ import '../features/facility/facility_screens.dart';
 import '../features/doctor/request_details_screen.dart';
 import '../features/onboarding/onboarding_screens.dart';
 import '../features/patient/consultation_details_screen.dart';
+import '../features/patient/doctor_profile_screen.dart';
 import '../features/patient/health_profile_screen.dart';
 import '../features/patient/new_consultation_screen.dart';
 import '../features/patient/patient_shell.dart';
 import '../features/psych/psych_screens.dart';
+import '../features/pulse/pulse_screens.dart';
 import '../features/shared/shared_screens.dart';
 import '../features/summons/summons_screens.dart';
 import '../models/models.dart';
@@ -30,7 +35,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/',
     // Unknown links (e.g. dashboard pages, which are not part of this app)
     // lead to the start screen.
-    onException: (_, _, router) => router.go('/role'),
+    onException: (_, _, router) => router.go('/welcome'),
     redirect: (context, state) {
       // Sections switched off by the administration.
       final loc = state.matchedLocation;
@@ -52,13 +57,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Psychiatrist workspace: volunteer psychiatrists only.
       final psychDoctorPage = state.matchedLocation.startsWith('/psych/doctor');
       if (psychDoctorPage && !ref.read(authProvider).isPsychDoctor) {
-        return '/role';
+        return '/welcome';
       }
       return null;
     },
     routes: [
       GoRoute(path: '/', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+      GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/role', builder: (_, _) => const RoleSelectScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
@@ -78,6 +84,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/patient/consultation/:id',
         builder: (_, state) =>
             ConsultationDetailsScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/doctors/:id',
+        builder: (_, state) =>
+            DoctorProfileScreen(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/patient/health-profile',
@@ -125,6 +136,10 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // Blood donation: donor registration only
       GoRoute(path: '/blood', builder: (_, _) => const BloodHomeScreen()),
+      GoRoute(
+        path: '/blood/needs',
+        builder: (_, _) => const BloodNeedsScreen(),
+      ),
       GoRoute(
         path: '/blood/donor',
         builder: (_, _) => const DonorRegisterScreen(),
@@ -180,6 +195,26 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const SectionOffScreen(),
       ),
 
+      // «أخبار وأنشطة شفاء»: open to everyone, visitors included.
+      GoRoute(path: '/pulse', builder: (_, _) => const PulseHomeScreen()),
+      GoRoute(path: '/pulse/new', builder: (_, _) => const SubmitStoryScreen()),
+      GoRoute(
+        path: '/pulse/mine',
+        builder: (_, _) => const MySubmissionsScreen(),
+      ),
+      GoRoute(
+        path: '/pulse/post/:id',
+        builder: (_, state) =>
+            PostDetailsScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/pulse/live/:id',
+        builder: (_, state) => LiveScreen(id: state.pathParameters['id']!),
+      ),
+
+      // Medical map: approved doctors and facilities
+      GoRoute(path: '/care-map', builder: (_, _) => const CareMapScreen()),
+
       // Registration cards
       GoRoute(path: '/my-card', builder: (_, _) => const MyMemberCardScreen()),
       GoRoute(
@@ -204,6 +239,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/chat/:id',
         builder: (_, state) => ChatScreen(id: state.pathParameters['id']!),
       ),
+      // Voice / video call inside the app (LiveKit).
+      GoRoute(
+        path: '/call/:id',
+        builder: (_, state) => LiveCallScreen(
+          consultationId: state.pathParameters['id']!,
+          kind: state.uri.queryParameters['kind'] == 'video'
+              ? CallKind.video
+              : CallKind.voice,
+          otherName: state.uri.queryParameters['name'] ?? '',
+        ),
+      ),
       GoRoute(
         path: '/notifications',
         builder: (_, _) => const NotificationsScreen(),
@@ -213,6 +259,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/about',
         builder: (_, _) => const AboutAssociationScreen(),
       ),
+      GoRoute(path: '/about-app', builder: (_, _) => const AboutAppScreen()),
       GoRoute(path: '/disclaimer', builder: (_, _) => const DisclaimerScreen()),
     ],
   );

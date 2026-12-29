@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/admin_provider.dart';
@@ -31,18 +32,14 @@ class AboutAssociationScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: AlignmentDirectional.topStart,
-                end: AlignmentDirectional.bottomEnd,
-                colors: AppColors.heroGradient,
-              ),
+              color: AppColors.primary,
               borderRadius: BorderRadius.circular(20),
             ),
             child: BrandRichText(
               context.tr('about_shifa'),
               textAlign: TextAlign.center,
               style: text.bodyLarge?.copyWith(
-                color: Colors.white,
+                color: AppColors.onPrimary,
                 height: 1.8,
                 fontWeight: FontWeight.w500,
               ),
@@ -57,11 +54,11 @@ class AboutAssociationScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      const CircleAvatar(
-                        backgroundColor: AppColors.teal,
+                      CircleAvatar(
+                        backgroundColor: AppColors.secondary,
                         child: Icon(
-                          Icons.volunteer_activism,
-                          color: Colors.white,
+                          LucideIcons.handHeart,
+                          color: AppColors.turquoise,
                         ),
                       ),
                       const SizedBox(width: 12),

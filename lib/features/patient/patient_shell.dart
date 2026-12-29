@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../core/admin_provider.dart';
 import '../../core/l10n.dart';
-import '../../models/admin.dart';
 import '../cards/member_card_screens.dart';
-import '../summons/summons_screens.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../data/mock_data.dart';
 import '../../models/models.dart';
 import '../../core/search.dart';
-import '../../core/blood_provider.dart';
 import '../../widgets/common.dart';
+import 'home_tab.dart';
+
+export 'home_tab.dart' show PatientHomeTab;
+import '../../widgets/shifa_ui.dart';
 import '../blood/blood_screens.dart';
 import '../../widgets/voice_search.dart';
-import '../onboarding/onboarding_screens.dart';
 
 class PatientShell extends StatefulWidget {
   const PatientShell({super.key});
@@ -36,6 +36,7 @@ class _PatientShellState extends State<PatientShell> {
           PatientHomeTab(
             onSeeConsultations: () => setState(() => _index = 1),
             onOpenBlood: () => setState(() => _index = 3),
+            onOpenDoctors: () => setState(() => _index = 2),
           ),
           const MyConsultationsTab(),
           const DoctorsTab(),
@@ -43,41 +44,40 @@ class _PatientShellState extends State<PatientShell> {
           const PatientProfileTab(),
         ],
       ),
-      floatingActionButton: _index == 1
-          ? FloatingActionButton.extended(
-              onPressed: () => context.push('/patient/new'),
-              icon: const Icon(Icons.add),
-              label: Text(context.tr('new_consultation')),
-            )
-          : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: context.tr('nav_home'),
+      // Main action in the middle: ask for a consultation. Blood donation
+      // stays reachable from its home card and from the profile.
+      bottomNavigationBar: ShifaBottomBar(
+        selected: switch (_index) {
+          0 => 0,
+          1 => 1,
+          2 => 2,
+          4 => 3,
+          _ => -1,
+        },
+        onSelected: (i) => setState(() => _index = const [0, 1, 2, 4][i]),
+        centerIcon: LucideIcons.plus,
+        centerLabel: context.tr('new_consultation'),
+        onCenter: () => context.push('/patient/new'),
+        items: [
+          ShifaNavItem(
+            LucideIcons.house,
+            LucideIcons.house,
+            context.tr('nav_home'),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.assignment_outlined),
-            selectedIcon: const Icon(Icons.assignment),
-            label: context.tr('nav_consultations'),
+          ShifaNavItem(
+            LucideIcons.clipboardList,
+            LucideIcons.clipboardList,
+            context.tr('nav_consultations'),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.medical_services_outlined),
-            selectedIcon: const Icon(Icons.medical_services),
-            label: context.tr('nav_doctors'),
+          ShifaNavItem(
+            LucideIcons.stethoscope,
+            LucideIcons.stethoscope,
+            context.tr('nav_doctors'),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.bloodtype_outlined),
-            selectedIcon: const Icon(Icons.bloodtype),
-            label: context.tr('nav_blood'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: context.tr('nav_profile'),
+          ShifaNavItem(
+            LucideIcons.user,
+            LucideIcons.user,
+            context.tr('nav_profile'),
           ),
         ],
       ),
@@ -89,404 +89,7 @@ class _PatientShellState extends State<PatientShell> {
 // Home
 // ---------------------------------------------------------------------------
 
-class PatientHomeTab extends ConsumerWidget {
-  const PatientHomeTab({
-    super.key,
-    required this.onSeeConsultations,
-    required this.onOpenBlood,
-  });
-  final VoidCallback onSeeConsultations;
-  final VoidCallback onOpenBlood;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final auth = ref.watch(authProvider);
-    final settings = ref.watch(appSettingsProvider);
-    final mine = ref
-        .watch(consultationsProvider)
-        .where((c) => c.patientId == MockData.currentPatientId)
-        .toList();
-    final text = Theme.of(context).textTheme;
-
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        ShifaHero(
-          top: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${context.tr('hello')} ${auth.displayName.split(' ').first} 👋',
-                  style: text.titleMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              IconButton.filled(
-                style: IconButton.styleFrom(
-                  backgroundColor: AppColors.teal,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () => context.push('/notifications'),
-                icon: const Badge(
-                  smallSize: 8,
-                  backgroundColor: AppColors.accent,
-                  child: Icon(Icons.notifications_outlined),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const AccountReviewBanner(),
-              const SizedBox(height: 4),
-
-              // Announcements published by the association.
-              for (final a in ref.watch(activeAnnouncementsProvider))
-                Card(
-                  color: AppColors.secondary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppColors.primary),
-                  ),
-                  child: ListTile(
-                    leading: const Icon(
-                      Icons.campaign,
-                      color: AppColors.primary,
-                    ),
-                    title: Text(
-                      a.title,
-                      style: const TextStyle(fontWeight: FontWeight.w900),
-                    ),
-                    subtitle: Text(a.body),
-                  ),
-                ),
-
-              if (settings.enabled(AppSection.consultations)) ...[
-                // Main CTA
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: AlignmentDirectional.centerStart,
-                      end: AlignmentDirectional.centerEnd,
-                      colors: [AppColors.vivid, AppColors.turquoise],
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.tr('request_consultation'),
-                              style: text.titleLarge?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              context.tr('request_consultation_desc'),
-                              style: text.bodyMedium?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: AppColors.primary,
-                                minimumSize: const Size(0, 46),
-                              ),
-                              onPressed: () => context.push('/patient/new'),
-                              icon: const Icon(Icons.add_comment_outlined),
-                              label: Text(context.tr('start')),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const CircleAvatar(
-                        radius: 44,
-                        backgroundColor: AppColors.secondary,
-                        child: Icon(
-                          Icons.health_and_safety_rounded,
-                          size: 52,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
-              // Emergency
-              Card(
-                color: AppColors.danger,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: ListTile(
-                  leading: const Icon(
-                    Icons.emergency_outlined,
-                    color: Colors.white,
-                  ),
-                  title: Text(
-                    context.tr('emergency_title'),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                  subtitle: Text(
-                    context.tr('emergency_body'),
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                  trailing: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.danger,
-                      minimumSize: const Size(0, 40),
-                    ),
-                    onPressed: () {},
-                    child: Text(context.tr('call')),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              if (settings.enabled(AppSection.summons)) ...[
-                // Upcoming visit: summons card to download or print.
-                const SummonsBanner(),
-              ],
-              if (settings.enabled(AppSection.psych)) ...[
-                // Psychological consultations (confidential, by appointment).
-                Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    onTap: () => context.push('/patient/psych'),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
-                    ),
-                    leading: const CircleAvatar(
-                      backgroundColor: AppColors.teal,
-                      child: Icon(
-                        Icons.psychology_outlined,
-                        color: Colors.white,
-                      ),
-                    ),
-                    title: Text(
-                      context.tr('psych_title'),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    subtitle: Text(context.tr('psych_card_desc')),
-                    trailing: const Icon(Icons.chevron_right),
-                  ),
-                ),
-                const SizedBox(height: 10),
-              ],
-              if (settings.enabled(AppSection.blood)) ...[
-                // The patient's own blood requests (not in the donation tab).
-                const _BloodRequestCard(),
-                const SizedBox(height: 10),
-              ],
-              if (settings.enabled(AppSection.aid)) ...[
-                // Aid request with location (patient map).
-                Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    onTap: () => context.push('/aid'),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
-                    ),
-                    leading: const CircleAvatar(
-                      backgroundColor: AppColors.teal,
-                      child: Icon(Icons.add_location_alt, color: Colors.white),
-                    ),
-                    title: Text(
-                      context.tr('aid_title'),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    subtitle: Text(context.tr('aid_home_desc')),
-                    trailing: const Icon(Icons.chevron_right),
-                  ),
-                ),
-                const SizedBox(height: 10),
-              ],
-              if (settings.enabled(AppSection.blood)) ...[
-                // Blood donation: register as a donor
-                _BloodBanner(onTap: onOpenBlood),
-                const SizedBox(height: 8),
-              ],
-              if (settings.enabled(AppSection.consultations)) ...[
-                // Quick services
-                SectionHeader(context.tr('quick_services')),
-                Row(
-                  children: [
-                    for (final t in ConsultationType.values) ...[
-                      Expanded(
-                        child: Card(
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () => context.push('/patient/new', extra: t),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 16,
-                                horizontal: 8,
-                              ),
-                              child: Column(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 24,
-                                    backgroundColor: AppColors.teal,
-                                    child: Icon(
-                                      typeIcon(t),
-                                      color: AppColors.mint,
-                                      size: 26,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    context.tr(typeKey(t)),
-                                    textAlign: TextAlign.center,
-                                    style: text.labelLarge?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (t != ConsultationType.values.last)
-                        const SizedBox(width: 10),
-                    ],
-                  ],
-                ),
-              ],
-              const SizedBox(height: 16),
-
-              // Stats
-              Row(
-                children: [
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.groups_outlined,
-                      value: '${MockData.doctors.length * 16}',
-                      label: context.tr('volunteer_doctors'),
-                      color: AppColors.info,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(child: _AnsweredStat()),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.timer_outlined,
-                      value: '6h',
-                      label: context.tr('avg_response'),
-                      color: AppColors.accent,
-                    ),
-                  ),
-                ],
-              ),
-
-              if (mine.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                SectionHeader(
-                  context.tr('last_consultation'),
-                  action: context.tr('see_all'),
-                  onAction: onSeeConsultations,
-                ),
-                ConsultationCard(
-                  consultation: mine.first,
-                  onTap: () =>
-                      context.push('/patient/consultation/${mine.first.id}'),
-                ),
-              ],
-
-              const SizedBox(height: 8),
-              SectionHeader(context.tr('health_tips')),
-              SizedBox(
-                height: 120,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _tips.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 10),
-                  itemBuilder: (context, i) {
-                    final (icon, key, color) = _tips[i];
-                    return Container(
-                      width: 170,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(icon, color: AppColors.on(color), size: 28),
-                          const Spacer(),
-                          Text(
-                            context.tr(key),
-                            style: text.bodyMedium?.copyWith(
-                              color: AppColors.on(color),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  static const _tips = [
-    (Icons.water_drop_outlined, 'tip1', AppColors.info),
-    (Icons.directions_walk, 'tip2', AppColors.success),
-    (Icons.medication_outlined, 'tip3', AppColors.primary),
-    (Icons.monitor_heart_outlined, 'tip4', AppColors.ink),
-  ];
-}
-
-class _AnsweredStat extends StatelessWidget {
-  const _AnsweredStat();
-  @override
-  Widget build(BuildContext context) => StatCard(
-    icon: Icons.task_alt,
-    value: '1.4K',
-    label: context.tr('answered_consultations'),
-    color: AppColors.success,
-  );
-}
-
-// ---------------------------------------------------------------------------
-// My consultations
-// ---------------------------------------------------------------------------
+// Home: see home_tab.dart
 
 class MyConsultationsTab extends ConsumerWidget {
   const MyConsultationsTab({super.key});
@@ -495,7 +98,7 @@ class MyConsultationsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mine = ref
         .watch(consultationsProvider)
-        .where((c) => c.patientId == MockData.currentPatientId)
+        .where((c) => c.patientId == CurrentAccount.patientId)
         .toList();
     final active = mine.where((c) => c.isActive).toList();
     final done = mine.where((c) => !c.isActive).toList();
@@ -503,8 +106,10 @@ class MyConsultationsTab extends ConsumerWidget {
     Widget list(List<Consultation> items) {
       if (items.isEmpty) {
         return EmptyState(
-          icon: Icons.assignment_outlined,
-          message: context.tr('no_consultations'),
+          icon: LucideIcons.clipboardList,
+          message: context.tr('empty_consults'),
+          actionLabel: context.tr('new_consultation'),
+          onAction: () => context.push('/patient/new'),
         );
       }
       return ListView.separated(
@@ -559,15 +164,26 @@ class _DoctorsTabState extends State<DoctorsTab> {
         d.name,
         AppStrings.of('ar', sp),
         AppStrings.of('fr', sp),
+        AppStrings.of('en', sp),
         d.city,
         d.cityFr,
         d.bio,
       ]);
       return okSpecialty && okQuery;
     }).toList();
+    final available = doctors.where((d) => d.available).toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('our_doctors'))),
+      appBar: AppBar(
+        title: Text(context.tr('our_doctors')),
+        actions: [
+          IconButton(
+            tooltip: context.tr('cm_title'),
+            onPressed: () => context.push('/care-map'),
+            icon: const Icon(LucideIcons.map),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -606,22 +222,48 @@ class _DoctorsTabState extends State<DoctorsTab> {
           Expanded(
             child: doctors.isEmpty
                 ? EmptyState(
-                    icon: Icons.person_search_outlined,
+                    icon: LucideIcons.userSearch,
                     message: _query.isEmpty
                         ? context.tr('none')
                         : context.tr('no_results', args: {'q': _query}),
                   )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: doctors.length + 1,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, i) {
-                      if (i == doctors.length) return const _JoinBanner();
-                      return DoctorCard(
-                        doctor: doctors[i],
-                        onTap: () => showDoctorSheet(context, doctors[i]),
-                      );
-                    },
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    children: [
+                      if (available.isNotEmpty) ...[
+                        Text(
+                          context.tr('available_now'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 96,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: available.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 6),
+                            itemBuilder: (_, i) => DoctorBubble(
+                              doctor: available[i],
+                              onTap: () =>
+                                  context.push('/doctors/${available[i].id}'),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      for (final d in doctors) ...[
+                        DoctorCard(
+                          doctor: d,
+                          onTap: () => context.push('/doctors/${d.id}'),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      const _JoinBanner(),
+                    ],
                   ),
           ),
         ],
@@ -637,9 +279,9 @@ class _JoinBanner extends StatelessWidget {
     return Card(
       color: AppColors.doctorDark,
       child: ListTile(
-        textColor: Colors.white,
+        textColor: AppColors.onPrimary,
         contentPadding: const EdgeInsets.all(14),
-        leading: const Icon(Icons.volunteer_activism, color: Colors.white),
+        leading: Icon(LucideIcons.handHeart, color: AppColors.onPrimary),
         title: Text(
           context.tr('join_as_doctor'),
           style: const TextStyle(fontWeight: FontWeight.w700),
@@ -662,223 +304,150 @@ class PatientProfileTab extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     final profile = ref.watch(healthProfileProvider);
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
 
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const SizedBox(height: 12),
-          Center(
-            child: CircleAvatar(
-              radius: 46,
-              backgroundColor: scheme.primaryContainer,
-              child: Icon(Icons.person, size: 52, color: scheme.primary),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            auth.displayName,
-            textAlign: TextAlign.center,
-            style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            children: [
-              Pill(
-                label: '${profile.age} ${context.tr('years')}',
-                color: scheme.primary,
-              ),
-              Pill(
-                label: profile.bloodType,
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        ProfileHero(
+          title: context.tr('nav_profile'),
+          avatar: Container(
+            color: AppColors.secondary,
+            alignment: Alignment.center,
+            child: Text(
+              auth.displayName.characters.first,
+              style: TextStyle(
+                fontSize: 44,
+                fontWeight: FontWeight.w900,
                 color: AppColors.primary,
-                icon: Icons.bloodtype,
               ),
-            ],
+            ),
           ),
-          if (auth.idNumber.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Center(child: IdVerifiedBadge(auth: auth)),
+          actions: [
+            IconButton(
+              tooltip: context.tr('notifications'),
+              onPressed: () => context.push('/notifications'),
+              icon: Icon(LucideIcons.bell, color: AppColors.onPrimary),
+            ),
           ],
-          const SizedBox(height: 24),
-          Card(
-            child: Column(
-              children: [
-                MenuTile(
-                  icon: Icons.folder_shared_outlined,
-                  title: context.tr('health_profile'),
-                  onTap: () => context.push('/patient/health-profile'),
-                ),
-                // Blood requests live only in the patient's profile.
-                MenuTile(
-                  icon: Icons.bloodtype_outlined,
-                  title: context.tr('my_blood_requests'),
-                  onTap: () => context.push('/patient/blood'),
-                ),
-                const MyCardTile(),
-                MenuTile(
-                  icon: Icons.event_note_outlined,
-                  title: context.tr('summons_cards'),
-                  onTap: () => context.push('/patient/summons'),
-                ),
-                MenuTile(
-                  icon: Icons.notifications_outlined,
-                  title: context.tr('notifications'),
-                  onTap: () => context.push('/notifications'),
-                ),
-                MenuTile(
-                  icon: Icons.settings_outlined,
-                  title: context.tr('settings'),
-                  onTap: () => context.push('/settings'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Column(
-              children: [
-                MenuTile(
-                  icon: Icons.groups_outlined,
-                  title: context.tr('about_association'),
-                  onTap: () => context.push('/about'),
-                ),
-                MenuTile(
-                  icon: Icons.gavel_outlined,
-                  title: context.tr('disclaimer'),
-                  onTap: () => context.push('/disclaimer'),
-                ),
-                MenuTile(
-                  icon: Icons.support_agent_outlined,
-                  title: context.tr('contact_us'),
-                  onTap: () {},
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: MenuTile(
-              icon: Icons.logout,
-              title: context.tr('logout'),
-              color: AppColors.text,
-              onTap: () {
-                ref.read(authProvider.notifier).logout();
-                context.go('/role');
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BloodBanner extends ConsumerWidget {
-  const _BloodBanner({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(bloodProvider).myDonor;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        leading: const CircleAvatar(
-          backgroundColor: AppColors.teal,
-          child: Icon(Icons.bloodtype, color: Colors.white),
-        ),
-        title: Text(
-          context.tr(me == null ? 'become_donor_title' : 'my_donor_card'),
-          style: const TextStyle(
-            fontWeight: FontWeight.w800,
-            color: AppColors.primary,
-          ),
-        ),
-        subtitle: me == null
-            ? Text(
-                context.tr('donor_section_intro'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              )
-            : Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: DonorStatusPill(me.status),
-              ),
-        trailing: const Icon(Icons.chevron_right),
-      ),
-    );
-  }
-}
-
-/// Patient home: request blood for oneself or a relative, and follow the
-/// requests already sent to the follow-up team.
-class _BloodRequestCard extends ConsumerWidget {
-  const _BloodRequestCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mine = ref
-        .watch(bloodProvider)
-        .requests
-        .where((r) => r.requesterId == MockData.currentPatientId && r.isOpen)
-        .length;
-    final text = Theme.of(context).textTheme;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.primary, width: 1.5),
-      ),
-      child: InkWell(
-        onTap: () => context.push('/patient/blood'),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
+          below: Column(
             children: [
-              const CircleAvatar(
-                radius: 24,
-                backgroundColor: AppColors.teal,
-                child: Icon(Icons.bloodtype, color: Colors.white),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr('request_blood'),
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    Text(
-                      mine > 0
-                          ? context.tr('blood_requests_open', args: {'n': mine})
-                          : context.tr('request_blood_desc'),
-                      style: text.bodySmall,
-                    ),
-                  ],
+              Text(
+                auth.displayName,
+                textAlign: TextAlign.center,
+                style: text.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.primary,
                 ),
               ),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 42),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                ),
-                onPressed: () => context.push('/patient/blood/new'),
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(context.tr('new_blood_request')),
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  Pill(
+                    label: '${profile.age} ${context.tr('years')}',
+                    color: AppColors.turquoise,
+                  ),
+                  Pill(
+                    label: '\u202A${profile.bloodType}\u202C',
+                    color: AppColors.primary,
+                    icon: LucideIcons.droplet,
+                  ),
+                ],
               ),
+              if (auth.idNumber.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                IdVerifiedBadge(auth: auth),
+              ],
             ],
           ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MenuPanel(
+                title: context.tr('pr_my_health'),
+                children: [
+                  MenuRow(
+                    icon: LucideIcons.folderHeart,
+                    title: context.tr('health_profile'),
+                    onTap: () => context.push('/patient/health-profile'),
+                  ),
+                  const MyCardRow(),
+                  MenuRow(
+                    icon: LucideIcons.calendarRange,
+                    title: context.tr('summons_cards'),
+                    onTap: () => context.push('/patient/summons'),
+                  ),
+                ],
+              ),
+              MenuPanel(
+                title: context.tr('blood_donation'),
+                children: [
+                  MenuRow(
+                    icon: LucideIcons.handHeart,
+                    title: context.tr('pr_donate_blood'),
+                    onTap: () => context.push('/blood'),
+                  ),
+                  // Blood requests live only in the patient's profile.
+                  MenuRow(
+                    icon: LucideIcons.droplet,
+                    title: context.tr('my_blood_requests'),
+                    onTap: () => context.push('/patient/blood'),
+                  ),
+                ],
+              ),
+              MenuPanel(
+                title: context.tr('settings'),
+                children: [
+                  MenuRow(
+                    icon: LucideIcons.bell,
+                    title: context.tr('notifications'),
+                    onTap: () => context.push('/notifications'),
+                  ),
+                  MenuRow(
+                    icon: LucideIcons.slidersHorizontal,
+                    title: context.tr('settings'),
+                    onTap: () => context.push('/settings'),
+                  ),
+                  MenuRow(
+                    icon: LucideIcons.info,
+                    title: context.tr('about_app_title'),
+                    onTap: () => context.push('/about-app'),
+                  ),
+                  MenuRow(
+                    icon: LucideIcons.users,
+                    title: context.tr('about_association'),
+                    onTap: () => context.push('/about'),
+                  ),
+                  MenuRow(
+                    icon: LucideIcons.gavel,
+                    title: context.tr('disclaimer'),
+                    onTap: () => context.push('/disclaimer'),
+                  ),
+                  MenuRow(
+                    icon: LucideIcons.headset,
+                    title: context.tr('contact_us'),
+                    onTap: () => context.push('/about'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              LogoutTab(
+                label: context.tr('logout'),
+                onTap: () {
+                  ref.read(authProvider.notifier).logout();
+                  context.go('/welcome');
+                },
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

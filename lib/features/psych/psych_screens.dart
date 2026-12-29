@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../widgets/call_buttons.dart';
 
 import '../../core/l10n.dart';
 import '../../core/providers.dart';
@@ -24,9 +27,9 @@ String modeKey(SessionMode m) => 'sm_${m.name}';
 String psychStatusKey(PsychStatus s) => 'ps_${s.name}';
 
 IconData modeIcon(SessionMode m) => switch (m) {
-  SessionMode.chat => Icons.chat_bubble_outline,
-  SessionMode.voice => Icons.call_outlined,
-  SessionMode.video => Icons.videocam_outlined,
+  SessionMode.chat => LucideIcons.messageCircle,
+  SessionMode.voice => LucideIcons.phone,
+  SessionMode.video => LucideIcons.video,
 };
 
 Color psychStatusColor(PsychStatus s) => switch (s) {
@@ -70,7 +73,7 @@ class CrisisCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.health_and_safety, color: Colors.white),
+          Icon(LucideIcons.shieldPlus, color: AppColors.onPrimary),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -78,17 +81,17 @@ class CrisisCard extends StatelessWidget {
               children: [
                 Text(
                   context.tr('psych_crisis_title'),
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppColors.onPrimary,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
                 const SizedBox(height: 4),
                 if (lead != null)
-                  Text(lead!, style: const TextStyle(color: Colors.white)),
+                  Text(lead!, style: TextStyle(color: AppColors.onPrimary)),
                 Text(
                   context.tr('psych_crisis_body'),
-                  style: const TextStyle(color: Colors.white, height: 1.5),
+                  style: TextStyle(color: AppColors.onPrimary, height: 1.5),
                 ),
               ],
             ),
@@ -109,7 +112,7 @@ class _PrivacyCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.lock_outline, color: AppColors.primary),
+          Icon(LucideIcons.lock, color: AppColors.primary),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -117,7 +120,7 @@ class _PrivacyCard extends StatelessWidget {
               children: [
                 Text(
                   context.tr('psych_privacy_title'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w900,
                     color: AppColors.primary,
                   ),
@@ -197,13 +200,13 @@ class PsychSessionCard extends StatelessWidget {
                     Pill(
                       label: context.tr('psych_risk_badge'),
                       color: AppColors.emergency,
-                      icon: Icons.priority_high,
+                      icon: LucideIcons.circleAlert,
                     ),
                   if (s.followUpOf != null)
                     Pill(
                       label: context.tr('psych_follow_up'),
                       color: AppColors.info,
-                      icon: Icons.repeat,
+                      icon: LucideIcons.repeat,
                     ),
                   for (final t in s.topics)
                     Pill(label: context.tr(topicKey(t)), color: AppColors.mint),
@@ -237,18 +240,18 @@ class PsychHomeScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(context.tr('psych_title'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/patient/psych/new'),
-        icon: const Icon(Icons.event_available),
+        icon: const Icon(LucideIcons.calendarCheck),
         label: Text(context.tr('psych_book')),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
-          const Center(
+          Center(
             child: CircleAvatar(
               radius: 40,
               backgroundColor: AppColors.secondary,
               child: Icon(
-                Icons.psychology_outlined,
+                LucideIcons.brain,
                 size: 46,
                 color: AppColors.primary,
               ),
@@ -262,12 +265,10 @@ class PsychHomeScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           const _PrivacyCard(),
-          const SizedBox(height: 10),
-          const CrisisCard(),
           SectionHeader(context.tr('psych_my_sessions')),
           if (mine.isEmpty)
             EmptyState(
-              icon: Icons.event_note_outlined,
+              icon: LucideIcons.calendarRange,
               message: context.tr('psych_no_sessions'),
             ),
           for (final s in mine)
@@ -304,9 +305,18 @@ class _PsychBookingScreenState extends ConsumerState<PsychBookingScreen> {
   late String? _doctorId = widget.doctorId;
   DateTime? _slot;
   SessionMode _mode = SessionMode.chat;
-  late final _alias = TextEditingController(
-    text: _initials(ref.read(authProvider).displayName),
-  );
+  // Created in initState: the field is only shown at the last step, and a
+  // lazy initializer would read providers after the page is closed.
+  late final TextEditingController _alias;
+
+  @override
+  void initState() {
+    super.initState();
+    _alias = TextEditingController(
+      text: _initials(ref.read(authProvider).displayName),
+    );
+  }
+
   bool _shareName = false;
   bool _consent = false;
 
@@ -575,8 +585,8 @@ class _PsychBookingScreenState extends ConsumerState<PsychBookingScreen> {
                   ),
                   Icon(
                     _doctorId == d.id
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
+                        ? LucideIcons.circleCheck
+                        : LucideIcons.circle,
                     color: AppColors.primary,
                   ),
                 ],
@@ -615,7 +625,7 @@ class _PsychBookingScreenState extends ConsumerState<PsychBookingScreen> {
         _title('psych_choose_slot'),
         if (slots.isEmpty)
           EmptyState(
-            icon: Icons.event_busy,
+            icon: LucideIcons.calendarX,
             message: context.tr('psych_no_slots'),
           ),
         for (final e in days.entries) ...[
@@ -646,13 +656,13 @@ class _PsychBookingScreenState extends ConsumerState<PsychBookingScreen> {
   }
 
   Widget _privacyStep() {
-    final doctor = MockData.doctorById(_doctorId)!;
+    final doctor = MockData.doctorById(_doctorId) ?? CurrentAccount.doctor;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InfoCard(
           title: context.tr('psych_appointment'),
-          icon: Icons.event_available,
+          icon: LucideIcons.calendarCheck,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -682,7 +692,7 @@ class _PsychBookingScreenState extends ConsumerState<PsychBookingScreen> {
           enabled: !_shareName,
           decoration: InputDecoration(
             labelText: context.tr('psych_alias'),
-            prefixIcon: const Icon(Icons.badge_outlined),
+            prefixIcon: const Icon(LucideIcons.idCard),
           ),
         ),
         SwitchListTile(
@@ -756,7 +766,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
       return Scaffold(
         appBar: AppBar(),
         body: EmptyState(
-          icon: Icons.lock_outline,
+          icon: LucideIcons.lock,
           message: context.tr('psych_no_items'),
         ),
       );
@@ -764,7 +774,8 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
     final session = s;
     final notifier = ref.read(psychProvider.notifier);
     final text = Theme.of(context).textTheme;
-    final doctor = MockData.doctorById(session.doctorId)!;
+    final doctor =
+        MockData.doctorById(session.doctorId) ?? CurrentAccount.doctor;
     _notes ??= TextEditingController(text: session.privateNotes);
     final history = widget.asDoctor
         ? (ref
@@ -856,7 +867,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
                 ListTile(title: Text(ctx.tr('psych_no_slots'))),
               for (final x in slots.take(12))
                 ListTile(
-                  leading: const Icon(Icons.event),
+                  leading: const Icon(LucideIcons.calendar),
                   title: Text(formatSlot(ctx, x)),
                   onTap: () => Navigator.pop(ctx, x),
                 ),
@@ -909,7 +920,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Icon(Icons.event, color: AppColors.primary),
+                      Icon(LucideIcons.calendar, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Text(formatSlot(context, session.slot)),
                     ],
@@ -931,7 +942,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
                         Pill(
                           label: context.tr('psych_follow_up'),
                           color: AppColors.info,
-                          icon: Icons.repeat,
+                          icon: LucideIcons.repeat,
                         ),
                       for (final t in session.topics)
                         Pill(
@@ -946,8 +957,12 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
                   ],
                   if (session.mode != SessionMode.chat &&
                       session.status == PsychStatus.confirmed) ...[
-                    const SizedBox(height: 10),
-                    Text(context.tr('psych_call_note'), style: text.bodySmall),
+                    const SizedBox(height: 12),
+                    _SessionCall(
+                      session: session,
+                      asDoctor: widget.asDoctor,
+                      doctorName: doctor.name,
+                    ),
                   ],
                 ],
               ),
@@ -963,8 +978,8 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
               ),
               child: Text(
                 context.tr('psych_risk_doctor_hint'),
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppColors.onPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -989,7 +1004,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
                       notifier.confirm(session.id);
                       _snack('psych_confirmed_msg');
                     },
-                    icon: const Icon(Icons.check),
+                    icon: const Icon(LucideIcons.check),
                     label: Text(context.tr('psych_confirm')),
                   ),
                 ),
@@ -1004,7 +1019,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
                       notifier.decline(session.id);
                       _snack('psych_declined_msg');
                     },
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(LucideIcons.x),
                     label: Text(context.tr('psych_decline')),
                   ),
                 ),
@@ -1014,14 +1029,14 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
             FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
               onPressed: complete,
-              icon: const Icon(Icons.task_alt),
+              icon: const Icon(LucideIcons.circleCheckBig),
               label: Text(context.tr('psych_complete')),
             ),
           if (widget.asDoctor && session.status == PsychStatus.completed)
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
               onPressed: followUp,
-              icon: const Icon(Icons.event_repeat),
+              icon: const Icon(LucideIcons.calendarSync),
               label: Text(context.tr('psych_schedule_follow_up')),
             ),
           if (!widget.asDoctor && session.isUpcoming)
@@ -1031,7 +1046,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
                 foregroundColor: AppColors.grey,
               ),
               onPressed: cancel,
-              icon: const Icon(Icons.event_busy),
+              icon: const Icon(LucideIcons.calendarX),
               label: Text(context.tr('psych_cancel')),
             ),
           if (!widget.asDoctor &&
@@ -1045,7 +1060,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
             FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
               onPressed: () => context.pushReplacement('/patient/psych/new'),
-              icon: const Icon(Icons.event_available),
+              icon: const Icon(LucideIcons.calendarCheck),
               label: Text(context.tr('psych_book_again')),
             ),
           ],
@@ -1054,7 +1069,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
             const SizedBox(height: 12),
             InfoCard(
               title: context.tr('psych_recommendations'),
-              icon: Icons.tips_and_updates_outlined,
+              icon: LucideIcons.lightbulb,
               child: Text(
                 session.recommendations,
                 style: const TextStyle(height: 1.6),
@@ -1073,7 +1088,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.lock, color: AppColors.primary),
+                        Icon(LucideIcons.lock, color: AppColors.primary),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -1145,7 +1160,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
                     m.text,
                     style: TextStyle(
                       color: m.fromDoctor == widget.asDoctor
-                          ? Colors.white
+                          ? AppColors.onPrimary
                           : AppColors.text,
                     ),
                   ),
@@ -1172,7 +1187,7 @@ class _PsychSessionScreenState extends ConsumerState<PsychSessionScreen> {
                       );
                       _message.clear();
                     },
-                    icon: const Icon(Icons.send),
+                    icon: const Icon(LucideIcons.sendHorizontal),
                   ),
                 ],
               ),
@@ -1210,7 +1225,8 @@ class _PsychDoctorShellState extends ConsumerState<PsychDoctorShell> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
-    final me = MockData.doctorById(auth.doctorId)!;
+    // A real (server) psychiatrist has no demo profile.
+    final me = MockData.doctorById(auth.doctorId) ?? CurrentAccount.doctor;
     // Registered psychiatrists accepted the pledge at sign-up.
     final pledged =
         ref.watch(psychPledgeProvider) || auth.registrationId != null;
@@ -1237,7 +1253,7 @@ class _PsychDoctorShellState extends ConsumerState<PsychDoctorShell> {
       children: [
         if (items.isEmpty)
           EmptyState(
-            icon: Icons.event_note_outlined,
+            icon: LucideIcons.calendarRange,
             message: context.tr('psych_no_items'),
           ),
         for (final s in items)
@@ -1280,13 +1296,13 @@ class _PsychDoctorShellState extends ConsumerState<PsychDoctorShell> {
         const SizedBox(height: 10),
         InfoCard(
           title: context.tr('psych_hours'),
-          icon: Icons.schedule,
+          icon: LucideIcons.clock,
           child: Text(me.availability.join('\n')),
         ),
         const SizedBox(height: 10),
         InfoCard(
           title: context.tr('psych_pledge_title'),
-          icon: Icons.verified_user_outlined,
+          icon: LucideIcons.shieldCheck,
           child: Text(
             context.tr('psych_pledge'),
             style: const TextStyle(height: 1.6),
@@ -1296,9 +1312,9 @@ class _PsychDoctorShellState extends ConsumerState<PsychDoctorShell> {
         OutlinedButton.icon(
           onPressed: () {
             ref.read(authProvider.notifier).logout();
-            context.go('/role');
+            context.go('/welcome');
           },
-          icon: const Icon(Icons.logout),
+          icon: const Icon(LucideIcons.logOut),
           label: Text(context.tr('logout')),
         ),
       ],
@@ -1315,20 +1331,20 @@ class _PsychDoctorShellState extends ConsumerState<PsychDoctorShell> {
             icon: Badge(
               isLabelVisible: requests.isNotEmpty,
               label: Text('${requests.length}'),
-              child: const Icon(Icons.inbox_outlined),
+              child: const Icon(LucideIcons.inbox),
             ),
             label: context.tr('psych_tab_requests'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.event_available_outlined),
+            icon: const Icon(LucideIcons.calendarCheck),
             label: context.tr('psych_tab_upcoming'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.history),
+            icon: const Icon(LucideIcons.history),
             label: context.tr('psych_tab_followup'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.person_outline),
+            icon: const Icon(LucideIcons.user),
             label: context.tr('psych_tab_profile'),
           ),
         ],
@@ -1352,12 +1368,12 @@ class _PledgeGateState extends ConsumerState<_PledgeGate> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Center(
+          Center(
             child: CircleAvatar(
               radius: 40,
               backgroundColor: AppColors.secondary,
               child: Icon(
-                Icons.verified_user_outlined,
+                LucideIcons.shieldCheck,
                 size: 44,
                 color: AppColors.primary,
               ),
@@ -1390,6 +1406,62 @@ class _PledgeGateState extends ConsumerState<_PledgeGate> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Joining the voice or video psych session: from 15 minutes before the
+/// appointment (doctor) or 10 minutes before (patient), until 30 minutes
+/// after its end. The patient appears under their alias unless they chose
+/// to share their name.
+class _SessionCall extends ConsumerWidget {
+  const _SessionCall({
+    required this.session,
+    required this.asDoctor,
+    required this.doctorName,
+  });
+  final PsychSession session;
+  final bool asDoctor;
+  final String doctorName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kind = session.mode == SessionMode.video
+        ? CallKind.video
+        : CallKind.voice;
+    final now = DateTime.now();
+    final opens = session.slot.subtract(Duration(minutes: asDoctor ? 15 : 10));
+    final closes = session.slot.add(const Duration(minutes: 45 + 30));
+    final inWindow = now.isAfter(opens) && now.isBefore(closes);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+          onPressed: inWindow
+              ? () => openCall(
+                  context,
+                  ref,
+                  contextId: 'psych-${session.id}',
+                  kind: kind,
+                  byDoctor: asDoctor,
+                  displayName: asDoctor ? doctorName : session.nameForDoctor,
+                )
+              : null,
+          icon: Icon(callIcon(kind)),
+          label: Text(
+            context.tr(
+              asDoctor ? 'call_start_session' : 'call_join_session',
+              args: {'kind': context.tr(callKey(kind))},
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          context.tr(inWindow ? 'call_session_open' : 'call_session_later'),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 }

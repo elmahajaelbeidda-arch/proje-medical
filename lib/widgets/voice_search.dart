@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../core/l10n.dart';
@@ -103,7 +104,11 @@ class _VoiceSearchFieldState extends State<VoiceSearchField> {
         if (mounted) setState(() => _level = ((level + 2) / 12).clamp(0, 1));
       },
       listenOptions: SpeechListenOptions(
-        localeId: lang == 'fr' ? 'fr-FR' : 'ar-SA',
+        localeId: switch (lang) {
+          'fr' => 'fr-FR',
+          'en' => 'en-US',
+          _ => 'ar-SA',
+        },
         listenMode: ListenMode.search,
         partialResults: true,
         cancelOnError: true,
@@ -127,14 +132,29 @@ class _VoiceSearchFieldState extends State<VoiceSearchField> {
             hintText: context.tr(
               _listening ? 'voice_search_listening' : widget.hintKey,
             ),
-            prefixIcon: const Icon(Icons.search),
+            prefixIcon: Icon(LucideIcons.search, color: AppColors.grey),
+            filled: true,
+            fillColor: AppColors.fieldFill,
+            contentPadding: const EdgeInsets.symmetric(vertical: 16),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(30),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(30),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(30),
+              borderSide: BorderSide(color: AppColors.vivid, width: 1.5),
+            ),
             suffixIcon: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_controller.text.isNotEmpty && !_listening)
                   IconButton(
                     tooltip: context.tr('clear'),
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(LucideIcons.x),
                     onPressed: () => _setText(''),
                   ),
                 Padding(
@@ -144,11 +164,14 @@ class _VoiceSearchFieldState extends State<VoiceSearchField> {
                     style: IconButton.styleFrom(
                       backgroundColor: _listening
                           ? AppColors.primaryDark
-                          : AppColors.teal,
-                      foregroundColor: Colors.white,
+                          : AppColors.primary,
+                      fixedSize: const Size(46, 46),
+                      foregroundColor: AppColors.onPrimary,
                     ),
                     onPressed: _toggle,
-                    icon: Icon(_listening ? Icons.stop_rounded : Icons.mic),
+                    icon: Icon(
+                      _listening ? LucideIcons.square : LucideIcons.mic,
+                    ),
                   ),
                 ),
               ],
@@ -175,12 +198,12 @@ class _VoiceSearchFieldState extends State<VoiceSearchField> {
                         duration: const Duration(milliseconds: 120),
                         width: 26 + 10 * _level,
                         height: 26 + 10 * _level,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
-                          Icons.mic,
+                        child: Icon(
+                          LucideIcons.mic,
                           color: AppColors.primaryDark,
                           size: 18,
                         ),
@@ -193,14 +216,14 @@ class _VoiceSearchFieldState extends State<VoiceSearchField> {
                             Text(
                               context.tr('voice_search_listening'),
                               style: text.titleSmall?.copyWith(
-                                color: Colors.white,
+                                color: AppColors.onPrimary,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                             Text(
                               context.tr(widget.exampleKey),
                               style: text.bodySmall?.copyWith(
-                                color: Colors.white,
+                                color: AppColors.onPrimary,
                               ),
                             ),
                           ],

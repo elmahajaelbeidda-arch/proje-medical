@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,9 @@ import '../../models/blood.dart';
 import '../../models/models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/media.dart';
+import '../care_map/care_map.dart' show openDirections;
+
+import 'package:latlong2/latlong.dart' show LatLng;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -29,9 +33,9 @@ String contactKey(ContactMethod m) => switch (m) {
 };
 
 IconData contactIcon(ContactMethod m) => switch (m) {
-  ContactMethod.call => Icons.call,
-  ContactMethod.whatsapp => Icons.chat,
-  ContactMethod.sms => Icons.sms_outlined,
+  ContactMethod.call => LucideIcons.phone,
+  ContactMethod.whatsapp => LucideIcons.messageCircle,
+  ContactMethod.sms => LucideIcons.messageSquareText,
 };
 
 /// International format for WhatsApp (digits only, no "+"). Local numbers
@@ -82,7 +86,7 @@ class BloodTypeBadge extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.primary,
         shape: BoxShape.circle,
       ),
@@ -90,7 +94,7 @@ class BloodTypeBadge extends StatelessWidget {
         type,
         textDirection: TextDirection.ltr,
         style: TextStyle(
-          color: Colors.white,
+          color: AppColors.onPrimary,
           fontWeight: FontWeight.w900,
           fontSize: size * .34,
         ),
@@ -186,9 +190,9 @@ class DonorStatusPill extends StatelessWidget {
     label: context.tr(donorStatusKey(status)),
     color: donorStatusColor(status),
     icon: switch (status) {
-      DonorStatus.pending => Icons.hourglass_top,
-      DonorStatus.approved => Icons.verified,
-      DonorStatus.rejected => Icons.block,
+      DonorStatus.pending => LucideIcons.hourglass,
+      DonorStatus.approved => LucideIcons.badgeCheck,
+      DonorStatus.rejected => LucideIcons.ban,
     },
   );
 }
@@ -216,11 +220,11 @@ class BloodHomeScreen extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 26,
                   backgroundColor: AppColors.secondary,
                   child: Icon(
-                    Icons.bloodtype,
+                    LucideIcons.droplet,
                     color: AppColors.primary,
                     size: 30,
                   ),
@@ -230,7 +234,7 @@ class BloodHomeScreen extends ConsumerWidget {
                   child: Text(
                     context.tr('donor_section_intro'),
                     style: text.bodyMedium?.copyWith(
-                      color: Colors.white,
+                      color: AppColors.onPrimary,
                       fontWeight: FontWeight.w600,
                       height: 1.6,
                     ),
@@ -247,8 +251,8 @@ class BloodHomeScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      Icons.volunteer_activism,
+                    Icon(
+                      LucideIcons.handHeart,
                       size: 52,
                       color: AppColors.primary,
                     ),
@@ -269,7 +273,7 @@ class BloodHomeScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     FilledButton.icon(
                       onPressed: () => context.push('/blood/donor'),
-                      icon: const Icon(Icons.how_to_reg),
+                      icon: const Icon(LucideIcons.userCheck),
                       label: Text(context.tr('register_donor')),
                     ),
                   ],
@@ -278,10 +282,16 @@ class BloodHomeScreen extends ConsumerWidget {
             )
           else
             _MyDonorCard(donor: me),
+          const SizedBox(height: 20),
+          // Cases that need blood now (no personal data).
+          const BloodNeedsSection(limit: 4),
+          const SizedBox(height: 20),
+          // Where to give blood.
+          const DonationPlacesSection(),
           const SizedBox(height: 16),
           Row(
             children: [
-              const Icon(Icons.lock_outline, size: 16, color: AppColors.grey),
+              Icon(LucideIcons.lock, size: 16, color: AppColors.grey),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -310,12 +320,8 @@ class _MyDonorCard extends ConsumerWidget {
       DonorStatus.rejected => 'donor_rejected_note',
     };
     return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: AppColors.primary, width: 2),
-      ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -351,7 +357,7 @@ class _MyDonorCard extends ConsumerWidget {
                 IconButton(
                   tooltip: context.tr('edit'),
                   onPressed: () => context.push('/blood/donor'),
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const Icon(LucideIcons.pencil),
                 ),
               ],
             ),
@@ -397,7 +403,7 @@ class BloodStatusPill extends StatelessWidget {
   Widget build(BuildContext context) => Pill(
     label: context.tr(bloodStatusKey(status)),
     color: bloodStatusColor(status),
-    icon: status == BloodRequestStatus.fulfilled ? Icons.check : null,
+    icon: status == BloodRequestStatus.fulfilled ? LucideIcons.check : null,
   );
 }
 
@@ -461,7 +467,7 @@ class BloodRequestCard extends ConsumerWidget {
                           Pill(
                             label: context.tr('urgency_urgent'),
                             color: AppColors.emergency,
-                            icon: Icons.bolt,
+                            icon: LucideIcons.zap,
                           ),
                         BloodStatusPill(r.status),
                         Pill(
@@ -475,7 +481,7 @@ class BloodRequestCard extends ConsumerWidget {
                               args: {'n': matches},
                             ),
                             color: AppColors.info,
-                            icon: Icons.people_outline,
+                            icon: LucideIcons.users,
                           ),
                         if (forCommittee && r.assignedDonorIds.isNotEmpty)
                           Pill(
@@ -484,7 +490,7 @@ class BloodRequestCard extends ConsumerWidget {
                               args: {'n': r.assignedDonorIds.length},
                             ),
                             color: AppColors.success,
-                            icon: Icons.link,
+                            icon: LucideIcons.link,
                           ),
                       ],
                     ),
@@ -525,7 +531,7 @@ class _BloodTypePicker extends StatelessWidget {
               textDirection: TextDirection.ltr,
               style: TextStyle(
                 fontWeight: FontWeight.w900,
-                color: value == t ? Colors.white : AppColors.primary,
+                color: value == t ? AppColors.onPrimary : AppColors.primary,
               ),
             ),
             selected: value == t,
@@ -599,12 +605,12 @@ class MyBloodRequestsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(context.tr('my_blood_requests'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/patient/blood/new'),
-        icon: const Icon(Icons.add),
+        icon: const Icon(LucideIcons.plus),
         label: Text(context.tr('new_blood_request')),
       ),
       body: mine.isEmpty
           ? EmptyState(
-              icon: Icons.bloodtype_outlined,
+              icon: LucideIcons.droplet,
               message: context.tr('no_blood_requests'),
             )
           : ListView(
@@ -733,7 +739,7 @@ class _NewBloodRequestScreenState extends ConsumerState<NewBloodRequestScreen> {
               children: [
                 IconButton.filledTonal(
                   onPressed: _units > 1 ? () => setState(() => _units--) : null,
-                  icon: const Icon(Icons.remove),
+                  icon: const Icon(LucideIcons.minus),
                 ),
                 Expanded(
                   child: Text(
@@ -746,7 +752,7 @@ class _NewBloodRequestScreenState extends ConsumerState<NewBloodRequestScreen> {
                   onPressed: _units < 10
                       ? () => setState(() => _units++)
                       : null,
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(LucideIcons.plus),
                 ),
               ],
             ),
@@ -757,19 +763,19 @@ class _NewBloodRequestScreenState extends ConsumerState<NewBloodRequestScreen> {
                 value: _urgent,
                 onChanged: (v) => setState(() => _urgent = v),
                 secondary: Icon(
-                  Icons.bolt,
-                  color: _urgent ? Colors.white : AppColors.emergency,
+                  LucideIcons.zap,
+                  color: _urgent ? AppColors.onPrimary : AppColors.emergency,
                 ),
                 title: Text(
                   context.tr('urgent_request'),
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: _urgent ? Colors.white : null,
+                    color: _urgent ? AppColors.onPrimary : null,
                   ),
                 ),
                 subtitle: Text(
                   context.tr('urgent_request_desc'),
-                  style: TextStyle(color: _urgent ? Colors.white : null),
+                  style: TextStyle(color: _urgent ? AppColors.onPrimary : null),
                 ),
               ),
             ),
@@ -791,7 +797,7 @@ class _NewBloodRequestScreenState extends ConsumerState<NewBloodRequestScreen> {
               controller: _name,
               decoration: InputDecoration(
                 labelText: context.tr('patient_name'),
-                prefixIcon: const Icon(Icons.person_outline),
+                prefixIcon: const Icon(LucideIcons.user),
               ),
               validator: required,
             ),
@@ -801,7 +807,7 @@ class _NewBloodRequestScreenState extends ConsumerState<NewBloodRequestScreen> {
                 controller: _requester,
                 decoration: InputDecoration(
                   labelText: context.tr('requester_name'),
-                  prefixIcon: const Icon(Icons.family_restroom),
+                  prefixIcon: const Icon(LucideIcons.users),
                 ),
                 validator: required,
               ),
@@ -811,7 +817,7 @@ class _NewBloodRequestScreenState extends ConsumerState<NewBloodRequestScreen> {
               controller: _hospital,
               decoration: InputDecoration(
                 labelText: context.tr('location_hospital'),
-                prefixIcon: const Icon(Icons.local_hospital_outlined),
+                prefixIcon: const Icon(LucideIcons.hospital),
               ),
               validator: required,
             ),
@@ -820,7 +826,7 @@ class _NewBloodRequestScreenState extends ConsumerState<NewBloodRequestScreen> {
               controller: _city,
               decoration: InputDecoration(
                 labelText: context.tr('city'),
-                prefixIcon: const Icon(Icons.location_city_outlined),
+                prefixIcon: const Icon(LucideIcons.building2),
               ),
               validator: required,
             ),
@@ -833,7 +839,7 @@ class _NewBloodRequestScreenState extends ConsumerState<NewBloodRequestScreen> {
               ],
               decoration: InputDecoration(
                 labelText: context.tr('contact_number'),
-                prefixIcon: const Icon(Icons.phone_outlined),
+                prefixIcon: const Icon(LucideIcons.phone),
               ),
               validator: (v) => _phoneValidator(context, v),
             ),
@@ -870,7 +876,7 @@ class _NewBloodRequestScreenState extends ConsumerState<NewBloodRequestScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _addDocs(PickSource.camera),
-                    icon: const Icon(Icons.photo_camera_outlined),
+                    icon: const Icon(LucideIcons.camera),
                     label: Text(context.tr('camera')),
                   ),
                 ),
@@ -878,7 +884,7 @@ class _NewBloodRequestScreenState extends ConsumerState<NewBloodRequestScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _addDocs(PickSource.files),
-                    icon: const Icon(Icons.upload_file_outlined),
+                    icon: const Icon(LucideIcons.fileUp),
                     label: Text(context.tr('pdf_file')),
                   ),
                 ),
@@ -887,7 +893,7 @@ class _NewBloodRequestScreenState extends ConsumerState<NewBloodRequestScreen> {
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: _submit,
-              icon: const Icon(Icons.send),
+              icon: const Icon(LucideIcons.sendHorizontal),
               label: Text(context.tr('submit_blood_request')),
             ),
           ],
@@ -914,7 +920,7 @@ class BloodRequestDetailsScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(),
         body: EmptyState(
-          icon: Icons.search_off,
+          icon: LucideIcons.searchX,
           message: context.tr('no_requests'),
         ),
       );
@@ -968,7 +974,7 @@ class BloodRequestDetailsScreen extends ConsumerWidget {
                         Pill(
                           label: context.tr('urgency_urgent'),
                           color: AppColors.emergency,
-                          icon: Icons.bolt,
+                          icon: LucideIcons.zap,
                         ),
                       BloodStatusPill(r.status),
                       Pill(
@@ -1034,7 +1040,7 @@ class BloodRequestDetailsScreen extends ConsumerWidget {
                     'linked_n',
                     args: {'n': r.assignedDonorIds.length},
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.primary,
                   ),
@@ -1053,7 +1059,7 @@ class BloodRequestDetailsScreen extends ConsumerWidget {
               SnackBar(content: Text(context.tr('marked_fulfilled'))),
             );
           },
-          icon: const Icon(Icons.check_circle_outline),
+          icon: const Icon(LucideIcons.circleCheck),
           label: Text(context.tr('mark_fulfilled')),
         ),
         const SizedBox(height: 8),
@@ -1061,7 +1067,7 @@ class BloodRequestDetailsScreen extends ConsumerWidget {
           onPressed: () => ref
               .read(bloodProvider.notifier)
               .setStatus(r.id, BloodRequestStatus.cancelled),
-          icon: const Icon(Icons.close),
+          icon: const Icon(LucideIcons.x),
           label: Text(context.tr('cancel_request')),
         ),
       ],
@@ -1083,10 +1089,10 @@ class BloodStatusTimeline extends StatelessWidget {
       );
     }
     const steps = [
-      (BloodRequestStatus.submitted, Icons.send_rounded),
-      (BloodRequestStatus.inProgress, Icons.manage_search),
-      (BloodRequestStatus.matched, Icons.link),
-      (BloodRequestStatus.fulfilled, Icons.check),
+      (BloodRequestStatus.submitted, LucideIcons.sendHorizontal),
+      (BloodRequestStatus.inProgress, LucideIcons.searchCheck),
+      (BloodRequestStatus.matched, LucideIcons.link),
+      (BloodRequestStatus.fulfilled, LucideIcons.check),
     ];
     final reached = steps.indexWhere((s) => s.$1 == status);
     return Row(
@@ -1103,7 +1109,7 @@ class BloodStatusTimeline extends StatelessWidget {
                   child: Icon(
                     steps[i].$2,
                     size: 17,
-                    color: i <= reached ? Colors.white : AppColors.grey,
+                    color: i <= reached ? AppColors.onPrimary : AppColors.grey,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -1209,7 +1215,7 @@ class _DonorRegisterScreenState extends ConsumerState<DonorRegisterScreen> {
               controller: _name,
               decoration: InputDecoration(
                 labelText: context.tr('full_name'),
-                prefixIcon: const Icon(Icons.person_outline),
+                prefixIcon: const Icon(LucideIcons.user),
               ),
               validator: required,
             ),
@@ -1223,7 +1229,7 @@ class _DonorRegisterScreenState extends ConsumerState<DonorRegisterScreen> {
               controller: _city,
               decoration: InputDecoration(
                 labelText: context.tr('city'),
-                prefixIcon: const Icon(Icons.location_city_outlined),
+                prefixIcon: const Icon(LucideIcons.building2),
               ),
               validator: required,
             ),
@@ -1236,7 +1242,7 @@ class _DonorRegisterScreenState extends ConsumerState<DonorRegisterScreen> {
               ],
               decoration: InputDecoration(
                 labelText: context.tr('phone'),
-                prefixIcon: const Icon(Icons.phone_outlined),
+                prefixIcon: const Icon(LucideIcons.phone),
               ),
               validator: (v) => _phoneValidator(context, v),
             ),
@@ -1252,7 +1258,7 @@ class _DonorRegisterScreenState extends ConsumerState<DonorRegisterScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.info_outline, size: 16, color: AppColors.grey),
+                Icon(LucideIcons.info, size: 16, color: AppColors.grey),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -1266,12 +1272,414 @@ class _DonorRegisterScreenState extends ConsumerState<DonorRegisterScreen> {
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: _save,
-              icon: const Icon(Icons.volunteer_activism),
+              icon: const Icon(LucideIcons.handHeart),
               label: Text(context.tr('save_donor')),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// For donors and visitors: urgent needs and donation places
+// ---------------------------------------------------------------------------
+
+Widget _sectionTitle(
+  BuildContext context,
+  IconData icon,
+  String key, {
+  Widget? trailing,
+}) => Padding(
+  padding: const EdgeInsets.only(bottom: 10),
+  child: Row(
+    children: [
+      Icon(icon, color: AppColors.primary),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          context.tr(key),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w900, color: AppColors.primary),
+        ),
+      ),
+      ?trailing,
+    ],
+  ),
+);
+
+/// Open requests that still need blood, without any personal data.
+class BloodNeedsSection extends ConsumerWidget {
+  const BloodNeedsSection({super.key, this.limit});
+  final int? limit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final needs = ref.watch(bloodProvider).publicNeeds;
+    final shown = limit == null ? needs : needs.take(limit!).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle(
+          context,
+          LucideIcons.siren,
+          'bn_title',
+          trailing: limit != null && needs.length > limit!
+              ? TextButton(
+                  onPressed: () => context.push('/blood/needs'),
+                  child: Text(
+                    context.tr('bn_see_all', args: {'n': needs.length}),
+                  ),
+                )
+              : null,
+        ),
+        if (needs.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(context.tr('bn_none'), textAlign: TextAlign.center),
+            ),
+          ),
+        for (final r in shown)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: PublicNeedCard(request: r),
+          ),
+      ],
+    );
+  }
+}
+
+class BloodNeedsScreen extends ConsumerStatefulWidget {
+  const BloodNeedsScreen({super.key});
+  @override
+  ConsumerState<BloodNeedsScreen> createState() => _BloodNeedsScreenState();
+}
+
+class _BloodNeedsScreenState extends ConsumerState<BloodNeedsScreen> {
+  bool _compatibleOnly = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final blood = ref.watch(bloodProvider);
+    final me = blood.myDonor;
+    var needs = blood.publicNeeds;
+    if (_compatibleOnly && me != null) {
+      needs = needs.where((r) => canDonate(me.bloodType, r.bloodType)).toList();
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(context.tr('bn_title'))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (me != null)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _compatibleOnly,
+              onChanged: (v) => setState(() => _compatibleOnly = v),
+              title: Text(
+                context.tr('bn_compatible_only', args: {'t': me.bloodType}),
+              ),
+            ),
+          if (needs.isEmpty)
+            EmptyState(icon: LucideIcons.heart, message: context.tr('bn_none')),
+          for (final r in needs)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: PublicNeedCard(request: r),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class PublicNeedCard extends ConsumerWidget {
+  const PublicNeedCard({super.key, required this.request});
+  final BloodRequest request;
+
+  void _offer(BuildContext context, WidgetRef ref) {
+    final me = ref.read(bloodProvider).myDonor;
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String k) =>
+        messenger.showSnackBar(SnackBar(content: Text(context.tr(k))));
+    if (me == null) {
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: Icon(LucideIcons.handHeart, color: AppColors.primary, size: 40),
+          title: Text(ctx.tr('bn_register_first_title')),
+          content: Text(
+            ctx.tr('bn_register_first_body'),
+            textAlign: TextAlign.center,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(ctx.tr('cancel')),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.push('/blood/donor');
+              },
+              child: Text(ctx.tr('register_donor')),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    try {
+      ref.read(bloodProvider.notifier).volunteer(request.id);
+      say('bn_thanks');
+    } on ArgumentError {
+      say('bn_incompatible');
+    } on StateError catch (e) {
+      say(e.message == 'donor_not_approved' ? 'bn_wait_approval' : 'bn_closed');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final blood = ref.watch(bloodProvider);
+    final r = blood.request(request.id) ?? request;
+    final me = blood.myDonor;
+    final offered = me != null && r.volunteerIds.contains(me.id);
+    final compatible = me == null || canDonate(me.bloodType, r.bloodType);
+    final missing = unitsStillNeeded(r);
+    final text = Theme.of(context).textTheme;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: r.urgent ? AppColors.emergency : AppColors.border,
+          width: r.urgent ? 2 : 1,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                BloodTypeBadge(r.bloodType, size: 54),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (r.urgent)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.emergency,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    LucideIcons.circleAlert,
+                                    size: 14,
+                                    color: AppColors.onPrimary,
+                                  ),
+                                  Text(
+                                    context.tr('bn_urgent'),
+                                    style: TextStyle(
+                                      color: AppColors.onPrimary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          Text(
+                            context.tr('bn_units', args: {'n': missing}),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            LucideIcons.hospital,
+                            size: 16,
+                            color: AppColors.grey,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '${r.hospital} · ${r.city}',
+                              style: text.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        '${r.code} · ${context.timeAgo(r.createdAt)}',
+                        style: text.bodySmall?.copyWith(color: AppColors.grey),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              context.tr(
+                'bn_compatible',
+                args: {
+                  'types': compatibleDonorTypes(r.bloodType)
+                      .map((t) => '\u202A$t\u202C')
+                      .join('  '),
+                },
+              ),
+              style: text.bodySmall?.copyWith(color: AppColors.grey),
+            ),
+            const SizedBox(height: 10),
+            if (offered)
+              OutlinedButton.icon(
+                onPressed: () =>
+                    ref.read(bloodProvider.notifier).withdrawVolunteer(r.id),
+                icon: Icon(LucideIcons.circleCheck, color: AppColors.vivid),
+                label: Text(context.tr('bn_offered')),
+              )
+            else
+              FilledButton.icon(
+                onPressed: compatible ? () => _offer(context, ref) : null,
+                icon: const Icon(LucideIcons.handHeart),
+                label: Text(
+                  context.tr(compatible ? 'bn_i_can' : 'bn_not_compatible'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class DonationPlacesSection extends ConsumerWidget {
+  const DonationPlacesSection({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final places = ref.watch(bloodProvider).activePlaces;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle(context, LucideIcons.mapPin, 'dp_title'),
+        if (places.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(context.tr('dp_none'), textAlign: TextAlign.center),
+            ),
+          ),
+        for (final p in places)
+          Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: AppColors.secondary,
+                    child: Icon(LucideIcons.droplet, color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p.name,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            p.city,
+                            p.address,
+                          ].where((e) => e.isNotEmpty).join('، '),
+                          style: TextStyle(color: AppColors.grey),
+                        ),
+                        if (p.hours.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  LucideIcons.clock,
+                                  size: 15,
+                                  color: AppColors.turquoise,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    p.hours,
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (p.note.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              p.note,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppColors.text,
+                              ),
+                            ),
+                          ),
+                        if (p.hasLocation)
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                              ),
+                              onPressed: () => openDirections(
+                                context,
+                                LatLng(p.latitude!, p.longitude!),
+                              ),
+                              icon: const Icon(LucideIcons.navigation),
+                              label: Text(context.tr('cm_directions')),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

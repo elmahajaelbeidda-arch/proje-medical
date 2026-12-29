@@ -11,13 +11,14 @@ TextStyle brandNameStyle(
   required double fontSize,
   Color? color,
 }) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
   final base = Theme.of(context).textTheme.headlineLarge ?? const TextStyle();
   return base.copyWith(
+    // The name keeps its identity font (El Messiri).
+    fontFamily: AppFonts.brand,
     fontWeight: FontWeight.w800,
     fontSize: fontSize,
     height: 1.7,
-    color: color ?? (dark ? Colors.white : AppColors.ink),
+    color: color ?? AppColors.primary,
     letterSpacing: 0,
   );
 }
@@ -43,7 +44,7 @@ class BrandName extends StatelessWidget {
 }
 
 /// Text in which every occurrence of the app name is emphasised (bold),
-/// e.g. the introduction "شِفاءٌ لِلنّاس هي منصة رقمية خيرية...".
+/// e.g. the introduction "شِفاءٌ لِلنّاس تطبيق صحي خيري...".
 class BrandRichText extends StatelessWidget {
   const BrandRichText(this.text, {super.key, this.style, this.textAlign});
 
@@ -55,7 +56,10 @@ class BrandRichText extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = context.tr('app_name');
     final base = style ?? DefaultTextStyle.of(context).style;
-    final nameStyle = base.copyWith(fontWeight: FontWeight.w800);
+    final nameStyle = base.copyWith(
+      fontWeight: FontWeight.w800,
+      color: AppColors.primary,
+    );
 
     final parts = text.split(name);
     final spans = <InlineSpan>[];
@@ -66,6 +70,64 @@ class BrandRichText extends StatelessWidget {
     return Text.rich(
       TextSpan(style: base, children: spans),
       textAlign: textAlign,
+    );
+  }
+}
+
+/// The logo on a white disc with a soft halo (welcome and sign-in screens).
+class LogoDisc extends StatelessWidget {
+  const LogoDisc({super.key, this.size = 112});
+
+  /// Diameter of the white disc (the halo is a little larger).
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final halo = size * 1.32;
+    return SizedBox(
+      width: halo,
+      height: halo,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  AppColors.secondary,
+                  AppColors.secondary.withValues(alpha: 0),
+                ],
+                stops: const [.55, 1],
+              ),
+            ),
+          ),
+          Container(
+            width: size,
+            height: size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              shape: BoxShape.circle,
+              boxShadow: AppColors.isDark
+                  ? const []
+                  : [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: .12),
+                        blurRadius: 24,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+            ),
+            child: Image.asset(
+              'assets/images/logo_icon.png',
+              width: size * .625,
+              height: size * .625,
+              semanticLabel: context.tr('app_name'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

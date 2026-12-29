@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum UserRole { patient, doctor, committee }
 
@@ -23,16 +24,16 @@ class Specialty {
   String get key => 'sp_$id';
 
   static const all = <Specialty>[
-    Specialty('general', Icons.medical_services_outlined),
-    Specialty('internal', Icons.monitor_heart_outlined),
-    Specialty('pediatrics', Icons.child_care_outlined),
-    Specialty('gyneco', Icons.pregnant_woman_outlined),
-    Specialty('cardio', Icons.favorite_outline),
-    Specialty('derma', Icons.face_retouching_natural_outlined),
-    Specialty('ortho', Icons.accessibility_new_outlined),
-    Specialty('endo', Icons.bloodtype_outlined),
-    Specialty('radiology', Icons.document_scanner_outlined),
-    Specialty('psych', Icons.psychology_outlined),
+    Specialty('general', LucideIcons.briefcaseMedical),
+    Specialty('internal', LucideIcons.heartPulse),
+    Specialty('pediatrics', LucideIcons.baby),
+    Specialty('gyneco', LucideIcons.baby),
+    Specialty('cardio', LucideIcons.heart),
+    Specialty('derma', LucideIcons.sparkles),
+    Specialty('ortho', LucideIcons.personStanding),
+    Specialty('endo', LucideIcons.droplet),
+    Specialty('radiology', LucideIcons.scanText),
+    Specialty('psych', LucideIcons.brain),
   ];
 
   static Specialty byId(String id) =>
@@ -55,6 +56,12 @@ class Doctor {
   final String bio;
   final List<String> availability;
 
+  /// Clinic where the doctor also receives patients (shown on the medical
+  /// map). Null for doctors who only consult remotely.
+  final double? latitude;
+  final double? longitude;
+  final String clinicAddress;
+
   const Doctor({
     required this.id,
     required this.name,
@@ -68,9 +75,13 @@ class Doctor {
     this.verified = true,
     this.available = true,
     this.availability = const [],
+    this.latitude,
+    this.longitude,
+    this.clinicAddress = '',
   });
 
-  String cityFor(String languageCode) => languageCode == 'fr' ? cityFr : city;
+  /// Arabic name in Arabic, Latin spelling in French and English.
+  String cityFor(String languageCode) => languageCode == 'ar' ? city : cityFr;
 
   String get initials => name.replaceAll('د. ', '').trim().characters.first;
 }
@@ -84,16 +95,26 @@ class Attachment {
   final Uint8List? bytes;
   final int? size;
 
+  /// Where the file is kept on the server (opened with a short-lived link).
+  final String? remotePath;
+
   const Attachment(
     this.name,
     this.kind, {
     this.category = AttachmentCategory.lab,
     this.bytes,
     this.size,
+    this.remotePath,
   });
 
-  Attachment withCategory(AttachmentCategory c) =>
-      Attachment(name, kind, category: c, bytes: bytes, size: size);
+  Attachment withCategory(AttachmentCategory c) => Attachment(
+    name,
+    kind,
+    category: c,
+    bytes: bytes,
+    size: size,
+    remotePath: remotePath,
+  );
 }
 
 /// A recorded voice message. [source] is a file path (mobile) or a blob URL
@@ -123,16 +144,23 @@ class DoctorReply {
   });
 }
 
+/// Voice or video call between a doctor and a patient.
+enum CallKind { voice, video }
+
 class ChatMessage {
   final bool fromDoctor;
   final String text;
   final DateTime time;
   final VoiceNote? voice;
+
+  /// Set when the message announces a call the doctor started.
+  final CallKind? call;
   const ChatMessage({
     required this.fromDoctor,
     required this.text,
     required this.time,
     this.voice,
+    this.call,
   });
 }
 
@@ -158,6 +186,9 @@ class Consultation {
   final List<ChatMessage> messages;
   final int? rating;
 
+  /// Name of the doctor who accepted the case (server accounts).
+  final String? doctorName;
+
   const Consultation({
     required this.id,
     required this.patientId,
@@ -179,6 +210,7 @@ class Consultation {
     this.reply,
     this.messages = const [],
     this.rating,
+    this.doctorName,
   });
 
   String get displayPatientName {
@@ -200,6 +232,7 @@ class Consultation {
     DoctorReply? reply,
     List<ChatMessage>? messages,
     int? rating,
+    String? doctorName,
   }) {
     return Consultation(
       id: id,
@@ -222,6 +255,7 @@ class Consultation {
       reply: reply ?? this.reply,
       messages: messages ?? this.messages,
       rating: rating ?? this.rating,
+      doctorName: doctorName ?? this.doctorName,
     );
   }
 }

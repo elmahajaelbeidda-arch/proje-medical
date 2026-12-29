@@ -1,16 +1,32 @@
 import 'package:flutter/widgets.dart';
 
+import 'l10n_en.dart';
+
 /// Simple in-app translations (Arabic / French).
-/// Each key maps to `[arabic, french]`.
+/// Each key maps to `[arabic, french]`; English texts are in l10n_en.dart.
 class AppStrings {
   AppStrings._();
 
-  static const supportedLocales = [Locale('ar'), Locale('fr')];
+  static const supportedLocales = [Locale('ar'), Locale('fr'), Locale('en')];
+
+  /// Language names, each written in its own language.
+  static const languageNames = {
+    'ar': 'العربية',
+    'fr': 'Français',
+    'en': 'English',
+  };
+
+  /// Every translation key (used by the completeness test).
+  static Iterable<String> get keys => _t.keys;
 
   static String of(String languageCode, String key) {
     final entry = _t[key];
     if (entry == null) return key;
-    return languageCode == 'fr' ? entry[1] : entry[0];
+    return switch (languageCode) {
+      'fr' => entry[1],
+      'en' => enStrings[key] ?? entry[1],
+      _ => entry[0],
+    };
   }
 
   static const Map<String, List<String>> _t = {
@@ -25,27 +41,19 @@ class AppStrings {
       'Association caritative Aoun wa Sanad',
     ],
     'about_shifa': [
-      'شِفاءٌ لِلنّاس هي منصة رقمية خيرية تابعة لجمعية عون وسند الخيرية، تهدف إلى تقديم الاستشارات الطبية الخيرية عن بُعد وتسهيل وصول الرعاية الصحية والدعم الطبي للفئات المستهدفة بسهولة وكرامة',
-      'Chifa Linnas est une plateforme numérique solidaire de l’association caritative Aoun wa Sanad. Elle propose des consultations médicales à distance et facilite l’accès aux soins et au soutien médical pour les personnes ciblées, en toute simplicité et dans la dignité.',
+      'شِفاءٌ لِلنّاس تطبيق صحي خيري تابع لجمعية عون وسند الخيرية، يهدف إلى تقديم الاستشارات الطبية الخيرية عن بُعد وتسهيل وصول الرعاية الصحية والدعم الطبي للفئات المستهدفة بسهولة وكرامة.',
+      'Chifa Linnas est une application de santé solidaire de l’association caritative Aoun wa Sanad. Elle propose des consultations médicales à distance et facilite l’accès aux soins et au soutien médical pour les personnes ciblées, en toute simplicité et dans la dignité.',
     ],
     'app_tagline': ['تطبيق خيري طبي', 'Application médicale solidaire'],
     // ID card + SMS verification
     'id_card': ['بطاقة التعريف الوطنية', 'Carte d’identité nationale'],
     'id_number': ['رقم بطاقة التعريف الوطنية', 'Numéro de la carte d’identité'],
     'id_number_invalid': [
-      'رقم غير صالح (من 9 إلى 18 رقماً)',
-      'Numéro invalide (9 à 18 chiffres)',
+      'الرقم الوطني يتكوّن من 10 أرقام',
+      'Le NNI comporte 10 chiffres',
     ],
     'id_front': ['الوجه الأمامي', 'Recto'],
     'id_back': ['الوجه الخلفي', 'Verso'],
-    'id_upload_hint': [
-      'صوّر بطاقة التعريف بوضوح من الوجهين',
-      'Photographiez clairement les deux faces de la carte',
-    ],
-    'id_photos_required': [
-      'يرجى رفع صورتي بطاقة التعريف',
-      'Veuillez joindre les deux faces de la carte',
-    ],
     'id_privacy': [
       'بياناتك سرية وتُستخدم فقط للتحقق من هويتك',
       'Vos données sont confidentielles et servent uniquement à vérifier votre identité',
@@ -103,7 +111,7 @@ class AppStrings {
       'تعذّر بدء التسجيل',
       'Impossible de démarrer l’enregistrement',
     ],
-    'max_duration': ['الحد الأقصى 3 دقائق', 'Durée max : 3 minutes'],
+    'max_duration': ['الحد الأقصى دقيقة واحدة', 'Durée max : 1 minute'],
     'demo_audio': [
       'تسجيل تجريبي (غير قابل للتشغيل)',
       'Enregistrement de démonstration (non lisible)',
@@ -340,16 +348,16 @@ class AppStrings {
     'review_approved': ['مقبول', 'Accepté'],
     'review_rejected': ['مرفوض', 'Refusé'],
     'account_pending_title': [
-      'حسابك قيد مراجعة فريق المتابعة والإدارة',
+      'حسابك قيد التحقق',
       'Votre compte est en cours de vérification',
     ],
     'account_pending_patient': [
-      'يتحقق الفريق من بياناتك وبطاقة التعريف. يمكنك تصفّح التطبيق، وستصلك رسالة عند قبول حسابك.',
-      'L’équipe de suivi vérifie vos informations. Vous serez notifié dès l’acceptation.',
+      'يتحقق فريق الإدارة من بياناتك وبطاقة التعريف، وستتلقى إشعارًا فور اكتمال التحقق. يمكنك تصفّح التطبيق في هذه الأثناء.',
+      'L’équipe vérifie vos informations et votre carte d’identité. Vous recevrez une notification dès la fin de la vérification. Vous pouvez parcourir l’application en attendant.',
     ],
     'account_pending_doctor': [
-      'يتحقق الفريق من بطاقتك المهنية ورقم تسجيلك. لا يمكنك قبول الحالات قبل قبول حسابك.',
-      'L’équipe de suivi vérifie votre carte professionnelle. Vous pourrez accepter des cas après validation.',
+      'يتحقق فريق الإدارة من بياناتك وبطاقة التعريف وبطاقتك المهنية، وستتلقى إشعارًا فور اكتمال التحقق. يمكنك قبول الحالات بعد ذلك.',
+      'L’équipe vérifie vos informations, votre carte d’identité et votre carte professionnelle. Vous recevrez une notification dès la fin de la vérification, puis pourrez accepter des cas.',
     ],
     'account_rejected_title': ['لم يُقبل حسابك', 'Compte refusé'],
     'account_rejected_body': [
@@ -395,11 +403,11 @@ class AppStrings {
     'contact_number': ['رقم التواصل', 'Numéro de contact'],
     'quantity': ['الكمية', 'Quantité'],
     'add_external_donor': [
-      'إضافة متبرع من خارج المنصة',
+      'إضافة متبرع من خارج التطبيق',
       'Ajouter un donneur externe',
     ],
     'external_donor_hint': [
-      'متبرع غير مسجّل في المنصة (من معارفه أو من بنك الدم...) يتحقق منه الفريق مباشرة.',
+      'متبرع غير مسجّل في التطبيق (من معارفه أو من بنك الدم...) يتحقق منه الفريق مباشرة.',
       'Donneur non inscrit (entourage, banque de sang...), vérifié directement par l’équipe.',
     ],
     'add_and_link': ['إضافة وربط بالطلب', 'Ajouter et lier'],
@@ -565,6 +573,7 @@ class AppStrings {
     'ft_lab': ['مختبر', 'Laboratoire'],
     'ft_pharmacy': ['صيدلية', 'Pharmacie'],
     'ft_radiology': ['مركز أشعة', 'Centre de radiologie'],
+    'ft_centre': ['مركز صحي', 'Centre de santé'],
     'facility_name': ['اسم الجهة', 'Nom de la structure'],
     'facility_manager': ['اسم المسؤول', 'Nom du responsable'],
     'facility_license': ['رقم الترخيص', 'Numéro d’autorisation'],
@@ -902,8 +911,8 @@ class AppStrings {
       'La messagerie s’ouvre après confirmation du rendez-vous.',
     ],
     'psych_call_note': [
-      'سيتصل بك الطبيب في موعد الجلسة عبر التطبيق.',
-      'Le médecin vous appellera via l’application à l’heure du rendez-vous.',
+      'في موعد الجلسة، اضغط «انضم إلى الجلسة» هنا.',
+      'À l’heure du rendez-vous, touchez « Rejoindre la séance » ici.',
     ],
     'psych_follow_up': ['جلسة متابعة', 'Séance de suivi'],
     'psych_pledge_title': [
@@ -1146,6 +1155,26 @@ class AppStrings {
       'Ce compte administrateur est désactivé',
     ],
     'ad_code_wrong': ['رمز التحقق غير صحيح', 'Code incorrect'],
+    'ad_login_not_staff': [
+      'هذا الحساب ليس من فريق المتابعة والإدارة',
+      'Ce compte ne fait pas partie de l’équipe',
+    ],
+    'ad_login_network': [
+      'تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة',
+      'Connexion au serveur impossible. Vérifiez Internet et réessayez',
+    ],
+    'ad_save_failed': [
+      'لم تُحفظ آخر التعديلات بعد (لا اتصال). سنعيد المحاولة تلقائيًا',
+      'Dernières modifications non enregistrées (hors ligne). Nouvel essai automatique',
+    ],
+    'ad_remote_new_admin_hint': [
+      'أنشئ حساب العضو أولًا في Supabase (Authentication ← Users ← Add user)، ثم أضفه هنا ببريده.',
+      'Créez d’abord son compte dans Supabase (Authentication ← Users ← Add user), puis ajoutez-le ici avec son e-mail.',
+    ],
+    'ad_remote_admin_failed': [
+      'تعذّر التعديل: تأكد أن الحساب موجود في Supabase وأن لديك صلاحية المدير العام',
+      'Échec : vérifiez que le compte existe dans Supabase et que vous êtes administrateur général',
+    ],
     'ad_demo_accounts': [
       'حسابات تجريبية (حساب لكل دور)',
       'Comptes de démonstration (un par rôle)',
@@ -1538,6 +1567,10 @@ class AppStrings {
       'تفعيل الواجهة الفرنسية',
       'Activer l’interface française',
     ],
+    'ad_english_enabled': [
+      'تفعيل الواجهة الإنجليزية',
+      'Activer l’interface anglaise',
+    ],
     'ad_default_language': ['اللغة الافتراضية', 'Langue par défaut'],
     'au_login': ['دخول إلى لوحة التحكم', 'Connexion'],
     'au_logout': ['خروج', 'Déconnexion'],
@@ -1612,7 +1645,7 @@ class AppStrings {
     ],
     'ar_followUp': ['عضو فريق المتابعة', 'Membre de l’équipe de suivi'],
     'au_external_donor': [
-      'إضافة متبرع من خارج المنصة',
+      'إضافة متبرع من خارج التطبيق',
       'Donneur externe ajouté',
     ],
     'au_team_note': ['ملاحظة متابعة على طلب دم', 'Note de suivi (sang)'],
@@ -1631,6 +1664,46 @@ class AppStrings {
     'ad_2fa_disable': [
       'إيقاف المصادقة الثنائية',
       'Désactiver la double authentification',
+    ],
+    'cm_title': ['الخريطة الطبية', 'Carte médicale'],
+    'cm_card_desc': [
+      'المستشفيات والعيادات والمختبرات والصيدليات القريبة منك',
+      'Hôpitaux, cliniques, laboratoires et pharmacies près de vous',
+    ],
+    'cm_search': [
+      'ابحث باسم المنشأة أو الطبيب أو النوع أو المدينة',
+      'Rechercher : nom, type, ville',
+    ],
+    'cm_nearest_btn': ['الأقرب إليّ', 'Les plus proches'],
+    'cm_nearest': ['الأقرب إلى موقعك', 'Les plus proches de vous'],
+    'cm_list': ['القائمة', 'Liste'],
+    'cm_none': ['لا توجد جهات مطابقة', 'Aucun résultat'],
+    'cm_count': ['{n} منشأة • {p} مشاركة', '{n} lieux • {p} partenaires'],
+    'cm_partner': [
+      'معتمدة ومشاركة في التطبيق',
+      'Agréée et partenaire de l’application',
+    ],
+    'cm_not_partner': [
+      'غير مشاركة في التطبيق',
+      'Non partenaire de l’application',
+    ],
+    'cm_partners_only': ['المشاركة فقط', 'Partenaires seulement'],
+    'cm_osm_note': [
+      'بيانات هذه المنشأة من خريطة OpenStreetMap المفتوحة، وقد تكون غير مكتملة أو قديمة. تأكد بالاتصال قبل الذهاب.',
+      'Données issues d’OpenStreetMap, parfois incomplètes ou anciennes. Appelez avant de vous déplacer.',
+    ],
+    'cm_hours': ['أوقات العمل', 'Horaires'],
+    'cm_website': ['الموقع الإلكتروني', 'Site web'],
+    'cm_no_phone': [
+      'لا يتوفر رقم هاتف لهذه المنشأة',
+      'Pas de numéro disponible',
+    ],
+    'cm_reload': ['إعادة', 'Réessayer'],
+    'cm_distance': ['المسافة', 'Distance'],
+    'cm_directions': ['الاتجاهات إلى الموقع', 'Itinéraire'],
+    'cm_facility_location': [
+      'موقع الجهة على الخريطة (يظهر للمرضى بعد الاعتماد)',
+      'Emplacement sur la carte (visible après validation)',
     ],
     'next': ['التالي', 'Suivant'],
     'back': ['رجوع', 'Retour'],
@@ -1691,6 +1764,58 @@ class AppStrings {
     'phone': ['رقم الهاتف', 'Téléphone'],
     'no_account': ['ليس لديك حساب؟', 'Pas de compte ?'],
     'have_account': ['لديك حساب؟', 'Déjà un compte ?'],
+    'open_file': ['فتح الملف', 'Ouvrir le fichier'],
+    'file_unavailable': [
+      'تعذّر فتح الملف. تحقق من الإنترنت ثم أعد المحاولة',
+      'Impossible d’ouvrir le fichier. Vérifiez Internet et réessayez',
+    ],
+    'link_verify_card': ['التحقق من البطاقة', 'Vérifier une carte'],
+    'link_disclaimer': ['إخلاء المسؤولية', 'Avertissement'],
+    'account_created': [
+      'تم إنشاء حسابك. رمز حسابك:',
+      'Compte créé. Votre code :',
+    ],
+    'account_review_note': [
+      'سيراجع فريق المتابعة حسابك قريبًا. احفظ رمز حسابك لتسجيل الدخول به.',
+      'L’équipe va examiner votre compte. Gardez votre code pour vous connecter.',
+    ],
+    'login_wrong_password': [
+      'رقم الحساب أو كلمة المرور غير صحيح',
+      'Identifiant ou mot de passe incorrect',
+    ],
+    'login_too_many': [
+      'محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة',
+      'Trop de tentatives. Attendez quelques minutes puis réessayez',
+    ],
+    'mc_verify_offline': [
+      'تعذر الاتصال بالخادم للتحقق من البطاقة. أعد المحاولة',
+      'Impossible de joindre le serveur pour vérifier la carte. Réessayez',
+    ],
+    'ad_2fa_off': ['غير مفعّلة', 'Désactivée'],
+    'account_confirm_email_on': [
+      'إعداد الخادم غير مكتمل: يجب إيقاف «Confirm email» في Supabase',
+      'Serveur mal configuré : désactivez « Confirm email » dans Supabase',
+    ],
+    'password_rule': ['8 أحرف على الأقل', '8 caractères minimum'],
+    'create_account': ['إنشاء حساب جديد', 'Créer un compte'],
+    'login_sub': [
+      'ادخل بحسابك، وسننقلك مباشرة إلى الخانة التي تعنيك',
+      'Connectez-vous : vous serez dirigé vers votre espace',
+    ],
+    'login_id': ['رقم الهاتف أو رمز الحساب', 'Téléphone ou code du compte'],
+    'login_id_help': [
+      'رمز الحساب مثل P-013، أو رقم الهاتف، أو الرقم الوطني',
+      'Code du compte (ex. P-013), téléphone ou NNI',
+    ],
+    'login_not_found': [
+      'لا يوجد حساب بهذه البيانات',
+      'Aucun compte avec ces informations',
+    ],
+    'demo_accounts_hint': [
+      'حسابات تجريبية (أي كلمة مرور) — تُزال عند ربط الخادم',
+      'Comptes de démonstration (tout mot de passe) — retirés à la mise en service',
+    ],
+    'psych_doctor_short': ['طبيب نفسي', 'Psychiatre'],
     'forgot_password': ['نسيت كلمة المرور؟', 'Mot de passe oublié ?'],
     'specialty': ['التخصص', 'Spécialité'],
     'license_number': [
@@ -1946,6 +2071,595 @@ class AppStrings {
       'Ce cas est suivi par un autre médecin',
     ],
 
+    // «أخبار وأنشطة شفاء» — community space
+    'pl_name': ['أخبار وأنشطة شفاء', 'Actualités et activités de Chifa'],
+    'pl_title': ['أخبار وأنشطة شفاء', 'Actualités et activités de Chifa'],
+    'pl_slogan': [
+      'مساحة تجمعنا لننشر الخير، ونتشارك الأثر، ونبقى على تواصل',
+      'Un espace qui nous rassemble pour semer le bien, partager l’impact et rester en lien',
+    ],
+    'pl_tab_all': ['الكل', 'Tout'],
+    'pl_tab_news': ['الأخبار', 'Actualités'],
+    'pl_tab_stories': ['المشاركات', 'Témoignages'],
+    'pl_tab_media': ['الصور والفيديو', 'Photos et vidéos'],
+    'pl_tab_live': ['البث', 'Directs'],
+    'pl_tab_achievements': ['الإنجازات', 'Réalisations'],
+    'pl_kind_news': ['خبر', 'Actualité'],
+    'pl_kind_story': ['مشاركة', 'Témoignage'],
+    'pl_kind_media': ['صور وفيديو', 'Photos et vidéos'],
+    'pl_kind_achievement': ['إنجاز', 'Réalisation'],
+    'pl_topic_association': ['أخبار الجمعية', 'L’association'],
+    'pl_topic_app': ['أخبار التطبيق', 'L’application'],
+    'pl_topic_initiative': ['مبادرة', 'Initiative'],
+    'pl_topic_campaign': ['حملة خيرية', 'Campagne solidaire'],
+    'pl_st_pending': ['قيد المراجعة', 'En cours de relecture'],
+    'pl_st_published': ['منشورة', 'Publiée'],
+    'pl_st_rejected': ['لم تُقبل', 'Non retenue'],
+    'pl_st_hidden': ['مخفية', 'Masquée'],
+    'pl_guest_note': [
+      'تتصفح كزائر. سجّل الدخول للإعجاب والتعليق ومشاركة قصتك.',
+      'Vous naviguez en visiteur. Connectez-vous pour aimer, commenter et partager votre histoire.',
+    ],
+    'pl_join_title': [
+      'انضم إلى أخبار وأنشطة شفاء',
+      'Rejoignez Actualités et activités de Chifa',
+    ],
+    'pl_join_body': [
+      'التصفح متاح للجميع. أما الإعجاب والتعليق وطرح الأسئلة ومشاركة القصص فتحتاج إلى تسجيل الدخول.',
+      'La lecture est ouverte à tous. Pour aimer, commenter, poser une question ou partager une histoire, connectez-vous.',
+    ],
+    'pl_join_btn': ['تسجيل الدخول', 'Se connecter'],
+    'pl_share_story': ['شارك قصتك', 'Partager mon histoire'],
+    'pl_my_posts': ['مشاركاتي', 'Mes témoignages'],
+    'pl_impact': ['أثرنا معاً', 'Notre impact ensemble'],
+    'pl_empty': [
+      'لا توجد منشورات هنا بعد',
+      'Aucune publication pour le moment',
+    ],
+    'pl_like': ['إعجاب', 'J’aime'],
+    'pl_comments': ['التعليقات', 'Commentaires'],
+    'pl_share': ['مشاركة', 'Partager'],
+    'pl_report': ['إبلاغ', 'Signaler'],
+    'pl_reported': [
+      'شكراً، سيراجع الفريق هذا المحتوى',
+      'Merci, l’équipe va examiner ce contenu',
+    ],
+    'pl_link_copied': ['تم نسخ رابط المنشور', 'Lien de la publication copié'],
+    'pl_link_failed': ['تعذّر فتح الرابط', 'Impossible d’ouvrir le lien'],
+    'pl_demo_link': [
+      'في النسخة التجريبية: سيُعرض الفيديو هنا بعد ربط قناة الجمعية.',
+      'Version de démonstration : la vidéo s’affichera ici une fois la chaîne de l’association reliée.',
+    ],
+    'pl_anonymous': ['مشارك (اسم مخفي)', 'Membre (nom masqué)'],
+    'pl_photo': ['صورة', 'Photo'],
+    'pl_not_found': ['هذا المحتوى غير متاح', 'Ce contenu n’est pas disponible'],
+    'pl_first_comment': ['كن أول من يعلّق', 'Soyez le premier à commenter'],
+    'pl_comments_closed': ['التعليقات مغلقة', 'Les commentaires sont fermés'],
+    'pl_comment_invalid': [
+      'اكتب تعليقاً (500 حرف كحد أقصى)',
+      'Écrivez un commentaire (500 caractères maximum)',
+    ],
+    'pl_write_comment': ['اكتب تعليقاً...', 'Écrire un commentaire...'],
+    'pl_ok': ['موافق', 'OK'],
+    // Live
+    'pl_live_now': ['مباشر الآن', 'En direct'],
+    'pl_live_soon': ['قريباً', 'Bientôt'],
+    'pl_recorded': ['مسجّل', 'Enregistré'],
+    'pl_live_upcoming': ['البث المباشر والقادم', 'Directs en cours et à venir'],
+    'pl_recordings': ['البثوث المسجلة', 'Directs enregistrés'],
+    'pl_no_live': ['لا يوجد بث مجدول حالياً', 'Aucun direct programmé'],
+    'pl_no_recording': [
+      'لا توجد تسجيلات بعد',
+      'Aucun enregistrement pour le moment',
+    ],
+    'pl_views': ['{n} مشاهدة', '{n} vues'],
+    'pl_minutes': ['{n} دقيقة', '{n} min'],
+    'pl_remind_me': ['ذكّرني بالموعد', 'Me le rappeler'],
+    'pl_reminder_on': ['سنذكّرك بالموعد', 'Rappel activé'],
+    'pl_watch_live': ['شاهد البث المباشر', 'Regarder le direct'],
+    'pl_watch_recording': ['شاهد التسجيل', 'Voir l’enregistrement'],
+    'pl_questions': ['الأسئلة', 'Questions'],
+    'pl_no_questions': [
+      'لا أسئلة بعد. اطرح سؤالك على المحاضر.',
+      'Pas encore de question. Posez la vôtre à l’intervenant.',
+    ],
+    'pl_ask_hint': [
+      'اكتب سؤالك للمحاضر...',
+      'Votre question à l’intervenant...',
+    ],
+    'pl_question_sent': ['أُرسل سؤالك', 'Question envoyée'],
+    'pl_question_invalid': [
+      'اكتب سؤالاً واضحاً (من 5 إلى 300 حرف)',
+      'Écrivez une question (5 à 300 caractères)',
+    ],
+    'pl_questions_closed': [
+      'استقبال الأسئلة متوقف',
+      'Les questions sont fermées',
+    ],
+    'pl_answered': ['تمت الإجابة', 'Répondu'],
+    'pl_chat_when_live': [
+      'تُفتح التعليقات عند بدء البث. يمكنك إرسال سؤالك من الآن.',
+      'Les commentaires s’ouvrent au début du direct. Vous pouvez déjà poser votre question.',
+    ],
+    // Sharing a story
+    'pl_rules_title': [
+      'قبل أن تنشر: خصوصية المرضى أولاً',
+      'Avant de publier : la vie privée d’abord',
+    ],
+    'pl_rules_body': [
+      '• لا تذكر اسم مريض أو رقم هاتفه أو هويته أو تشخيصه دون موافقته.\n'
+          '• لا ترفق صور مرضى أو وثائق طبية دون موافقة مكتوبة من أصحابها.\n'
+          '• تُراجع الإدارة كل مشاركة قبل نشرها، وتُخفى الأرقام الشخصية تلقائياً.',
+      '• Ne citez ni le nom, ni le téléphone, ni l’identité, ni le diagnostic d’un patient sans son accord.\n'
+          '• Ne joignez ni photo de patient ni document médical sans accord écrit.\n'
+          '• Chaque témoignage est relu avant publication ; les numéros personnels sont masqués automatiquement.',
+    ],
+    'pl_story_title': ['عنوان المشاركة', 'Titre'],
+    'pl_story_body': ['قصتك أو تجربتك', 'Votre histoire ou expérience'],
+    'pl_title_short': ['العنوان قصير جداً', 'Titre trop court'],
+    'pl_body_short': [
+      'اكتب 30 حرفاً على الأقل',
+      'Écrivez au moins 30 caractères',
+    ],
+    'pl_add_photos': ['إضافة صور', 'Ajouter des photos'],
+    'pl_post_anonymously': ['النشر دون إظهار اسمي', 'Publier sans mon nom'],
+    'pl_post_anonymously_desc': [
+      'يبقى اسمك معروفاً لفريق المراجعة فقط',
+      'Votre nom reste connu de l’équipe de relecture uniquement',
+    ],
+    'pl_privacy_check': [
+      'أؤكد أن مشاركتي لا تتضمن بيانات أو صور أي مريض دون موافقته',
+      'Je confirme que mon témoignage ne contient ni données ni photos d’un patient sans son accord',
+    ],
+    'pl_photo_consent': [
+      'الأشخاص الظاهرون في الصور موافقون على نشرها',
+      'Les personnes visibles sur les photos ont donné leur accord',
+    ],
+    'pl_confirm_privacy': [
+      'يرجى تأكيد احترام خصوصية المرضى قبل الإرسال',
+      'Veuillez confirmer le respect de la vie privée des patients',
+    ],
+    'pl_send_review': ['إرسال للمراجعة', 'Envoyer pour relecture'],
+    'pl_sent_title': ['وصلت مشاركتك', 'Témoignage reçu'],
+    'pl_sent_body': [
+      'شكراً لك! ستُنشر مشاركتك بعد مراجعتها من فريق الإدارة. تتابع حالتها من «مشاركاتي».',
+      'Merci ! Votre témoignage sera publié après relecture par l’équipe. Suivez-le dans « Mes témoignages ».',
+    ],
+    'pl_no_posts': ['لم ترسل أي مشاركة بعد', 'Vous n’avez encore rien partagé'],
+    'pl_submissions_off': [
+      'استقبال المشاركات متوقف مؤقتاً',
+      'Les témoignages sont suspendus pour le moment',
+    ],
+    // Dashboard
+    'ads_pulse': ['أخبار وأنشطة شفاء', 'Actualités et activités de Chifa'],
+    'ap_manageCommunity': [
+      'إدارة «أخبار وأنشطة شفاء» ومراجعة المشاركات',
+      'Gérer « Actualités et activités de Chifa » et relire les témoignages',
+    ],
+    'pla_tab_review': ['المراجعة', 'Relecture'],
+    'pla_tab_posts': ['المنشورات', 'Publications'],
+    'pla_tab_live': ['البث', 'Directs'],
+    'pla_tab_interactions': [
+      'التفاعلات والإعدادات',
+      'Interactions et réglages',
+    ],
+    'pla_published': ['منشورات منشورة', 'Publications en ligne'],
+    'pla_pending': ['بانتظار المراجعة', 'À relire'],
+    'pla_reports': ['بلاغات', 'Signalements'],
+    'pla_likes': ['إعجابات', 'J’aime'],
+    'pla_upcoming_lives': ['بث قادم أو جارٍ', 'Directs à venir'],
+    'pla_pending_stories': ['مشاركات بانتظار المراجعة', 'Témoignages à relire'],
+    'pla_nothing_pending': [
+      'لا توجد مشاركات بانتظار المراجعة',
+      'Rien à relire',
+    ],
+    'pla_numbers_found': [
+      'يحتوي النص على رقم هاتف أو هوية: سيُخفى تلقائياً عند النشر.',
+      'Le texte contient un numéro de téléphone ou d’identité : il sera masqué à la publication.',
+    ],
+    'pla_check_photos': [
+      'تأكد أن الصور لا تُظهر مريضاً أو وثيقة طبية دون موافقة.',
+      'Vérifiez qu’aucune photo ne montre un patient ou un document médical sans accord.',
+    ],
+    'pla_approve': ['قبول ونشر', 'Approuver et publier'],
+    'pla_reject': ['رفض', 'Refuser'],
+    'pla_privacy_reviewed': [
+      'راجعتُ المحتوى ولا يتضمن بيانات أو صور أي مريض دون موافقته',
+      'J’ai relu le contenu : il ne contient ni données ni photos d’un patient sans son accord',
+    ],
+    'pla_publish_now': ['نشر الآن', 'Publier'],
+    'pla_approved': ['نُشرت المشاركة', 'Témoignage publié'],
+    'pla_rejected': [
+      'رُفضت المشاركة وأُبلغ صاحبها بالسبب',
+      'Témoignage refusé, motif transmis à l’auteur',
+    ],
+    'pla_reported': ['المحتوى المبلَّغ عنه', 'Contenus signalés'],
+    'pla_no_reports': ['لا توجد بلاغات', 'Aucun signalement'],
+    'pla_reports_n': ['{n} بلاغ', '{n} signalement(s)'],
+    'pla_keep': ['إبقاء', 'Conserver'],
+    'pla_hide': ['إخفاء', 'Masquer'],
+    'pla_show': ['إظهار', 'Afficher'],
+    'pla_done': ['تم', 'Fait'],
+    'pla_new_post': ['منشور جديد', 'Nouvelle publication'],
+    'pla_title': ['العنوان', 'Titre'],
+    'pla_body': ['النص', 'Texte'],
+    'pla_video_link': ['رابط فيديو (اختياري)', 'Lien vidéo (facultatif)'],
+    'pla_clear_photos': ['إزالة الصور', 'Retirer les photos'],
+    'pla_figures': ['الأرقام والإحصائيات', 'Chiffres et statistiques'],
+    'pla_figure_label': [
+      'الوصف (مثلاً: استشارة طبية)',
+      'Libellé (ex. : consultations)',
+    ],
+    'pla_figure_value': ['القيمة', 'Valeur'],
+    'pla_add_figure': ['إضافة رقم', 'Ajouter un chiffre'],
+    'pla_pin': ['تثبيت في الأعلى', 'Épingler en haut'],
+    'pla_unpin': ['إلغاء التثبيت', 'Désépingler'],
+    'pla_privacy_note': [
+      'لا تنشر بيانات أو صور مريض دون موافقته المكتوبة.',
+      'Ne publiez aucune donnée ni photo de patient sans son accord écrit.',
+    ],
+    'pla_published_ok': ['نُشر المنشور', 'Publication en ligne'],
+    'pla_all_posts': ['كل المنشورات', 'Toutes les publications'],
+    'pla_all': ['الكل', 'Toutes'],
+    'pla_edit': ['تعديل', 'Modifier'],
+    'pla_delete': ['حذف', 'Supprimer'],
+    'pla_delete_confirm': [
+      'حذف نهائياً؟ لا يمكن التراجع.',
+      'Supprimer définitivement ? Action irréversible.',
+    ],
+    'pla_open_comments': ['فتح التعليقات', 'Ouvrir les commentaires'],
+    'pla_close_comments': ['إغلاق التعليقات', 'Fermer les commentaires'],
+    'pla_comments_closed_short': ['التعليقات مغلقة', 'commentaires fermés'],
+    'pla_new_live': ['جدولة بث مباشر', 'Programmer un direct'],
+    'pla_speaker': ['المحاضر / الضيف', 'Intervenant'],
+    'pla_stream_link': ['رابط البث', 'Lien du direct'],
+    'pla_stream_help': [
+      'رابط البث على YouTube Live أو Facebook Live أو غيرهما',
+      'Lien YouTube Live, Facebook Live ou autre',
+    ],
+    'pla_schedule': ['جدولة', 'Programmer'],
+    'pla_live_scheduled': [
+      'جُدول البث وأُعلن عنه',
+      'Direct programmé et annoncé',
+    ],
+    'pla_start_live': ['بدء البث', 'Lancer le direct'],
+    'pla_end_live': ['إنهاء البث', 'Terminer le direct'],
+    'pla_recording': ['رابط التسجيل', 'Lien de l’enregistrement'],
+    'pla_recording_link': ['رابط التسجيل', 'Lien de l’enregistrement'],
+    'pla_recording_link_opt': [
+      'رابط التسجيل (اختياري، يمكن إضافته لاحقاً)',
+      'Lien de l’enregistrement (facultatif, ajout possible plus tard)',
+    ],
+    'pla_reminders_n': ['{n} طلب تذكير', '{n} rappel(s)'],
+    'pla_settings': ['إعدادات التفاعل', 'Réglages des interactions'],
+    'pla_allow_comments': ['السماح بالتعليقات', 'Autoriser les commentaires'],
+    'pla_allow_stories': [
+      'استقبال مشاركات المستخدمين',
+      'Recevoir les témoignages',
+    ],
+    'pla_allow_likes': ['السماح بالإعجاب', 'Autoriser les « J’aime »'],
+    'pla_public_note': [
+      'القسم مفتوح للتصفح للجميع، بمن فيهم غير المسجلين',
+      'L’espace est consultable par tous, visiteurs compris',
+    ],
+    'pla_latest_comments': ['أحدث التعليقات', 'Derniers commentaires'],
+    // Audit
+    'au_pulse_published': [
+      'نشر في «أخبار وأنشطة شفاء»',
+      'Publication « Actualités et activités de Chifa »',
+    ],
+    'au_pulse_edited': ['تعديل منشور', 'Publication modifiée'],
+    'au_pulse_approved': ['قبول مشاركة ونشرها', 'Témoignage approuvé'],
+    'au_pulse_rejected': ['رفض مشاركة', 'Témoignage refusé'],
+    'au_pulse_hidden': ['إخفاء منشور', 'Publication masquée'],
+    'au_pulse_shown': ['إظهار منشور', 'Publication réaffichée'],
+    'au_pulse_deleted': ['حذف منشور', 'Publication supprimée'],
+    'au_pulse_pinned': ['تثبيت منشور', 'Publication épinglée'],
+    'au_pulse_unpinned': ['إلغاء تثبيت منشور', 'Publication désépinglée'],
+    'au_pulse_comments_on': ['فتح التعليقات على منشور', 'Commentaires ouverts'],
+    'au_pulse_comments_off': [
+      'إغلاق التعليقات على منشور',
+      'Commentaires fermés',
+    ],
+    'au_pulse_reports_dismissed': [
+      'إبقاء منشور مبلَّغ عنه',
+      'Signalements écartés',
+    ],
+    'au_pulse_comment_hidden': ['إخفاء تعليق', 'Commentaire masqué'],
+    'au_pulse_comment_shown': ['إظهار تعليق', 'Commentaire réaffiché'],
+    'au_pulse_settings': [
+      'تعديل إعدادات التفاعل',
+      'Réglages des interactions modifiés',
+    ],
+    'au_live_scheduled': ['جدولة بث مباشر', 'Direct programmé'],
+    'au_live_started': ['بدء بث مباشر', 'Direct lancé'],
+    'au_live_ended': ['إنهاء بث مباشر', 'Direct terminé'],
+    'au_live_recording': ['إضافة رابط تسجيل', 'Enregistrement ajouté'],
+    'au_live_deleted': ['حذف بث', 'Direct supprimé'],
+    'au_live_interactions': [
+      'تعديل تفاعلات البث',
+      'Interactions du direct modifiées',
+    ],
+    'au_live_question_hidden': ['إخفاء سؤال في البث', 'Question masquée'],
+
+    // Public visitor counter
+    'vc_title': ['انتشار التطبيق', 'Portée de l’application'],
+    'vc_online': ['متصل الآن', 'En ligne'],
+    'vc_total': ['إجمالي الزيارات منذ الإطلاق', 'Visites depuis le lancement'],
+    'vc_today': ['زوار اليوم', 'Visiteurs aujourd’hui'],
+    'vc_registered': ['المستخدمون المسجلون', 'Utilisateurs inscrits'],
+    'vc_beneficiaries': ['المستفيدون', 'Bénéficiaires'],
+    'vc_auto': [
+      'يتحدّث تلقائياً · آخر تحديث {t}',
+      'Mise à jour automatique · {t}',
+    ],
+    'vc_loading': ['جارٍ تحميل الأرقام…', 'Chargement des chiffres…'],
+    'vc_demo': ['أرقام تجريبية', 'Chiffres de démonstration'],
+    'vc_settings_title': ['عدّاد الزوار العام', 'Compteur public de visiteurs'],
+    'vc_settings_show': ['إظهار العدّاد للجميع', 'Afficher le compteur à tous'],
+    'vc_settings_show_desc': [
+      'يظهر في الواجهة الرئيسية للزوار والمستخدمين دون تسجيل الدخول',
+      'Visible sur l’accueil par les visiteurs et les utilisateurs, sans connexion',
+    ],
+    'vc_settings_registered': [
+      'إظهار عدد المستخدمين المسجلين',
+      'Afficher le nombre d’inscrits',
+    ],
+    'vc_settings_beneficiaries': [
+      'إظهار عدد المستفيدين',
+      'Afficher le nombre de bénéficiaires',
+    ],
+    'au_counter_updated': [
+      'تعديل عدّاد الزوار',
+      'Compteur de visiteurs modifié',
+    ],
+
+    // Blood: public needs and donation places
+    'bn_title': ['حالات تحتاج إلى دم', 'Besoins en sang'],
+    'bn_see_all': ['عرض الكل ({n})', 'Tout voir ({n})'],
+    'bn_none': [
+      'لا توجد حالات مفتوحة الآن. شكراً لاستعدادك!',
+      'Aucun besoin ouvert pour le moment. Merci de votre disponibilité !',
+    ],
+    'bn_urgent': ['عاجل', 'Urgent'],
+    'bn_units': ['{n} كيس مطلوب', '{n} poche(s) nécessaire(s)'],
+    'bn_compatible': [
+      'الفصائل التي يمكنها التبرع: {types}',
+      'Groupes compatibles : {types}',
+    ],
+    'bn_i_can': ['أستطيع التبرع', 'Je peux donner'],
+    'bn_not_compatible': ['فصيلتك غير متوافقة', 'Groupe non compatible'],
+    'bn_offered': [
+      'سجّلنا استعدادك — سيتصل بك الفريق (اضغط للإلغاء)',
+      'Disponibilité enregistrée — l’équipe vous appellera (toucher pour annuler)',
+    ],
+    'bn_thanks': [
+      'شكراً لك! سيتواصل معك فريق المتابعة لتنسيق التبرع.',
+      'Merci ! L’équipe vous contactera pour organiser le don.',
+    ],
+    'bn_incompatible': [
+      'فصيلة دمك لا تناسب هذه الحالة',
+      'Votre groupe sanguin ne convient pas à ce besoin',
+    ],
+    'bn_wait_approval': [
+      'تسجيلك كمتبرع قيد المراجعة، ستتمكن من الاستجابة بعد اعتماده',
+      'Votre inscription est en cours de vérification',
+    ],
+    'bn_closed': ['هذه الحالة لم تعد مفتوحة', 'Ce besoin n’est plus ouvert'],
+    'bn_register_first_title': ['سجّل كمتبرع أولاً', 'Inscrivez-vous d’abord'],
+    'bn_register_first_body': [
+      'للاستجابة لحالة، سجّل فصيلة دمك ومدينتك ورقم هاتفك. يراجع الفريق تسجيلك ثم يتواصل معك.',
+      'Pour répondre à un besoin, enregistrez votre groupe, votre ville et votre téléphone. L’équipe vérifie puis vous contacte.',
+    ],
+    'bn_compatible_only': [
+      'الحالات المتوافقة مع فصيلتي ({t}) فقط',
+      'Seulement les besoins compatibles avec mon groupe ({t})',
+    ],
+    'dp_title': ['أماكن التبرع بالدم', 'Où donner son sang'],
+    'dp_none': ['لم تُضف أماكن تبرع بعد', 'Aucun lieu de don pour le moment'],
+    'dp_add': ['إضافة مكان تبرع', 'Ajouter un lieu de don'],
+    'dp_name': [
+      'اسم المكان (بنك دم، مستشفى...)',
+      'Nom du lieu (banque de sang, hôpital…)',
+    ],
+    'dp_address': ['العنوان', 'Adresse'],
+    'dp_hours': ['أوقات الاستقبال', 'Horaires'],
+    'dp_note': ['ملاحظة (اختياري)', 'Remarque (facultatif)'],
+    'dp_added': ['أُضيف مكان التبرع', 'Lieu de don ajouté'],
+    'au_place_added': ['إضافة مكان تبرع بالدم', 'Lieu de don ajouté'],
+    'au_place_shown': ['إظهار مكان تبرع', 'Lieu de don affiché'],
+    'au_place_hidden': ['إخفاء مكان تبرع', 'Lieu de don masqué'],
+    'au_place_deleted': ['حذف مكان تبرع', 'Lieu de don supprimé'],
+
+    // Card check by QR code
+    'mc_scan_lead': [
+      'امسح رمز QR الموجود على البطاقة',
+      'Scannez le QR code de la carte',
+    ],
+    'mc_scan_desc': [
+      'وجّه كاميرا الهاتف نحو رمز QR المطبوع على بطاقة «شفاء للناس» ليظهر لك فوراً إن كانت صالحة.',
+      'Pointez la caméra vers le QR code imprimé sur la carte « Chifa Linnas » pour savoir aussitôt si elle est valide.',
+    ],
+    'mc_scan_btn': ['مسح رمز QR', 'Scanner le QR code'],
+    'mc_scan_title': ['مسح رمز البطاقة', 'Scanner la carte'],
+    'mc_scan_hint': [
+      'ضع رمز QR داخل الإطار',
+      'Placez le QR code dans le cadre',
+    ],
+    'mc_scan_wrong': [
+      'هذا الرمز ليس رمز بطاقة «شفاء للناس». امسح الرمز المطبوع على البطاقة.',
+      'Ce code n’est pas celui d’une carte « Chifa Linnas ».',
+    ],
+    'mc_scan_torch': ['الإضاءة', 'Lampe'],
+    'mc_scan_switch': ['تبديل الكاميرا', 'Changer de caméra'],
+    'mc_scan_denied': [
+      'لم يُسمح باستخدام الكاميرا. فعّل إذن الكاميرا للتطبيق من إعدادات الهاتف ثم أعد المحاولة.',
+      'L’accès à la caméra est refusé. Autorisez-le dans les réglages du téléphone puis réessayez.',
+    ],
+    'mc_scan_failed': [
+      'تعذّر تشغيل الكاميرا على هذا الجهاز.',
+      'Impossible de démarrer la caméra sur cet appareil.',
+    ],
+    'mc_scan_back': ['رجوع', 'Retour'],
+    'mc_manual_title': [
+      'لا تعمل الكاميرا؟ أدخل رقم البطاقة ورمز التحقق يدوياً',
+      'Pas de caméra ? Saisir le numéro et le code manuellement',
+    ],
+
+    // Doctor–patient calls
+    'call_voice': ['مكالمة صوتية', 'appel audio'],
+    'call_video': ['مكالمة مرئية', 'appel vidéo'],
+    'call_start': ['ابدأ المكالمة', 'Lancer l’appel'],
+    'call_join': ['انضم', 'Rejoindre'],
+    'call_start_title': ['بدء {kind}', 'Lancer un {kind}'],
+    'call_join_title': ['الانضمام إلى {kind}', 'Rejoindre l’{kind}'],
+    'call_note': [
+      'ستُفتح المكالمة في غرفة خاصة بهذه الاستشارة على Jitsi Meet (تطبيق Jitsi أو المتصفح). لا يُسجَّل الصوت ولا الصورة، ويُحفظ وقت المكالمة فقط.',
+      'L’appel s’ouvre dans une salle privée propre à cette consultation sur Jitsi Meet (application ou navigateur). Ni le son ni l’image ne sont enregistrés ; seule l’heure de l’appel est conservée.',
+    ],
+    'call_failed': ['تعذّر فتح المكالمة', 'Impossible d’ouvrir l’appel'],
+    'call_wait_doctor': [
+      'يبدأ الطبيب المكالمة، وسيظهر لك هنا زر «انضم» عندها.',
+      'Le médecin lance l’appel ; un bouton « Rejoindre » apparaîtra alors ici.',
+    ],
+    'lc_connecting': ['جارٍ الاتصال…', 'Connexion…'],
+    'lc_waiting': ['يرنّ… بانتظار الرد', 'Ça sonne… en attente de réponse'],
+    'lc_ended': ['انتهت المكالمة', 'Appel terminé'],
+    'lc_not_configured': [
+      'المكالمات غير مفعّلة بعد على الخادم',
+      'Les appels ne sont pas encore activés sur le serveur',
+    ],
+    'lc_not_allowed': [
+      'لا يمكنك الاتصال في هذه الاستشارة',
+      'Vous ne pouvez pas appeler pour cette consultation',
+    ],
+    'lc_network': [
+      'تعذّر الاتصال. تحقق من الإنترنت ثم أعد المحاولة',
+      'Connexion impossible. Vérifiez Internet et réessayez',
+    ],
+    'lc_media_failed': [
+      'تعذّر تشغيل الميكروفون أو الكاميرا. اسمح للتطبيق باستعمالهما ثم أعد المحاولة',
+      'Micro ou caméra indisponible. Autorisez-les puis réessayez',
+    ],
+    'lc_connect_failed': [
+      'تعذّر الدخول إلى غرفة المكالمة',
+      'Impossible de rejoindre l’appel',
+    ],
+    'lc_mic_denied': [
+      'الميكروفون غير مسموح: الطرف الآخر لا يسمعك. اسمح به من إعدادات المتصفح ثم أعد الاتصال',
+      'Micro refusé : l’autre personne ne vous entend pas. Autorisez-le puis rappelez',
+    ],
+    'lc_camera_denied': [
+      'الكاميرا غير مسموحة: المكالمة مستمرة بالصوت فقط',
+      'Caméra refusée : l’appel continue en audio',
+    ],
+    'lc_tap_for_sound': ['اضغط لتشغيل الصوت', 'Touchez pour activer le son'],
+    'lc_mute': ['كتم', 'Muet'],
+    'lc_unmute': ['إلغاء الكتم', 'Réactiver'],
+    'lc_camera_off': ['إيقاف الكاميرا', 'Caméra off'],
+    'lc_camera_on': ['تشغيل الكاميرا', 'Caméra on'],
+    'lc_flip': ['قلب الكاميرا', 'Retourner'],
+    'lc_speaker': ['السماعة', 'Haut-parleur'],
+    'lc_hang_up': ['إنهاء', 'Raccrocher'],
+    'lc_incoming_voice': ['الطبيب يتصل بك', 'Le médecin vous appelle'],
+    'lc_incoming_video': [
+      'الطبيب يتصل بك (مكالمة مرئية)',
+      'Le médecin vous appelle (vidéo)',
+    ],
+    'lc_answer': ['رد', 'Répondre'],
+    'lc_later': ['لاحقًا', 'Plus tard'],
+    'call_accept_first': [
+      'اقبل الحالة أولًا لتتمكن من الاتصال بالمريض',
+      'Acceptez d’abord le cas pour appeler le patient',
+    ],
+    'call_closed': [
+      'لا يمكن الاتصال في استشارة مغلقة',
+      'Pas d’appel pour une consultation clôturée',
+    ],
+    'call_started_msg': ['بدأ الطبيب {kind}', 'Le médecin a lancé un {kind}'],
+    'call_start_session': [
+      'بدء الجلسة ({kind})',
+      'Commencer la séance ({kind})',
+    ],
+    'call_join_session': [
+      'انضم إلى الجلسة ({kind})',
+      'Rejoindre la séance ({kind})',
+    ],
+    'call_session_open': [
+      'الجلسة متاحة الآن. يظهر المريض باسمه المستعار ما لم يختر مشاركة اسمه.',
+      'La séance est ouverte. Le patient apparaît sous son pseudonyme sauf s’il a choisi de partager son nom.',
+    ],
+    'call_session_later': [
+      'يُفعَّل الزر قبل موعد الجلسة بدقائق.',
+      'Le bouton s’active quelques minutes avant la séance.',
+    ],
+    'call_server_title': [
+      'خادم المكالمات الصوتية والمرئية',
+      'Serveur des appels audio et vidéo',
+    ],
+    'call_server_hint': [
+      'عنوان خادم Jitsi (https). اتركه فارغاً لاستخدام الخادم العام meet.jit.si، الذي يطلب من الطبيب تسجيل الدخول مرة بحساب Google أو غيره لبدء المكالمة. للخصوصية الكاملة يُنصح بخادم خاص بالجمعية.',
+      'Adresse du serveur Jitsi (https). Vide : serveur public meet.jit.si, qui demande au médecin de se connecter une fois (Google…) pour lancer l’appel. Pour une confidentialité complète, un serveur propre à l’association est conseillé.',
+    ],
+    'au_call_server': ['تعديل خادم المكالمات', 'Serveur d’appels modifié'],
+
+    // Redesign
+    'pr_my_health': ['ملفي الصحي', 'Ma santé'],
+    'pr_donate_blood': ['التبرع بالدم وأماكنه', 'Don de sang et lieux de don'],
+
+    'dp_ask': ['طلب استشارة', 'Demander une consultation'],
+    'dp_location': ['الموقع', 'Itinéraire'],
+    'dp_ask_this': ['اطلب استشارة', 'Demander une consultation'],
+    'dp_years': ['سنوات خبرة', 'ans d’expérience'],
+    'dp_consults': ['استشارة', 'consultations'],
+    'dp_rating': ['التقييم', 'note'],
+    'dp_verified_note': [
+      'تحققت الجمعية من هوية هذا الطبيب وشهاداته قبل قبوله متطوعاً.',
+      'L’association a vérifié l’identité et les diplômes de ce médecin avant de l’accepter.',
+    ],
+
+    // Home redesign
+    'qs_emergency': ['حالة طارئة', 'Urgence'],
+    'about_short': [
+      'من جمعية عون وسند الخيرية… رعاية صحية تصلك أينما كنت.',
+      'De l’association Aoun wa Sanad… des soins qui vous rejoignent où que vous soyez.',
+    ],
+    'learn_more': ['اعرف المزيد', 'En savoir plus'],
+    'about_app_title': ['عن التطبيق', 'À propos de l’application'],
+    'home_last_consults': ['آخر استشاراتي', 'Mes dernières consultations'],
+    'home_more_services': ['خدمات أخرى', 'Autres services'],
+    'st_answered': ['تم الرد', 'Répondu'],
+    'st_reviewing': ['قيد المراجعة', 'En cours d’examen'],
+    'emergency_no_number': [
+      'لم تحدّد الجمعية رقم الطوارئ بعد. اتصل بالإسعاف أو توجّه إلى أقرب مستشفى.',
+      'L’association n’a pas encore indiqué de numéro d’urgence. Appelez les secours ou rendez-vous à l’hôpital le plus proche.',
+    ],
+    'ad_emergency_number': [
+      'رقم الطوارئ (زر «حالة طارئة»)',
+      'Numéro d’urgence (bouton « Urgence »)',
+    ],
+
+    // Screen states
+    'state_loading': ['جارٍ التحميل', 'Chargement'],
+    'state_offline_title': [
+      'لا يوجد اتصال بالإنترنت',
+      'Pas de connexion Internet',
+    ],
+    'state_offline_body': [
+      'تحقّق من الشبكة ثم أعد المحاولة. بياناتك محفوظة.',
+      'Vérifiez le réseau puis réessayez. Vos données sont conservées.',
+    ],
+    'state_error_title': ['حدث خطأ غير متوقع', 'Une erreur est survenue'],
+    'state_error_body': [
+      'لم نتمكن من تحميل البيانات الآن. حاول مرة أخرى بعد قليل.',
+      'Impossible de charger les données pour le moment. Réessayez dans un instant.',
+    ],
+    'state_retry': ['إعادة المحاولة', 'Réessayer'],
+    'empty_consults': [
+      'لا توجد استشارات بعد، ابدأ أول استشارة الآن',
+      'Aucune consultation pour l’instant : commencez la première dès maintenant',
+    ],
+
     // Chat
     'chat': ['المحادثة', 'Discussion'],
     'type_message': ['اكتب رسالتك...', 'Écrivez votre message...'],
@@ -1959,7 +2673,7 @@ class AppStrings {
       'الاستشارات المقدمة عبر تطبيق شِفاءٌ لِلنّاس إرشادية وتطوعية، ولا تغني عن الكشف الطبي الحضوري أو العلاج في المستشفى.\n\n'
           '• التطبيق ليس مخصصاً لحالات الطوارئ. في الحالات الخطيرة اتصل بالإسعاف فوراً.\n\n'
           '• لا تتوقف عن أي دواء أو تغيّر جرعته دون الرجوع إلى طبيبك المعالج.\n\n'
-          '• يتم التحقق من هوية الأطباء المتطوعين قبل قبولهم في المنصة.\n\n'
+          '• يتم التحقق من هوية الأطباء المتطوعين قبل قبولهم في التطبيق.\n\n'
           '• بياناتك وفحوصك سرية، ولا يطّلع عليها إلا الطبيب الذي يتابع حالتك.',
       'Les consultations proposées sur Chifa Linnas sont indicatives et bénévoles. Elles ne remplacent pas un examen médical en présentiel ni une prise en charge hospitalière.\n\n'
           '• L’application n’est pas destinée aux urgences. En cas de danger, appelez immédiatement les secours.\n\n'

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/admin_provider.dart';
@@ -44,6 +45,62 @@ class SettingsSection extends ConsumerWidget {
               ],
             ),
           ),
+        if (canSettings)
+          Panel(
+            title: context.tr('vc_settings_title'),
+            child: Column(
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.showVisitorCounter,
+                  onChanged: (v) => guarded(
+                    context,
+                    () => n.setVisitorCounter(
+                      visible: v,
+                      registered: s.showRegisteredCount,
+                      beneficiaries: s.showBeneficiariesCount,
+                    ),
+                    ok: 'ad_done',
+                  ),
+                  title: Text(context.tr('vc_settings_show')),
+                  subtitle: Text(context.tr('vc_settings_show_desc')),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.showRegisteredCount,
+                  onChanged: s.showVisitorCounter
+                      ? (v) => guarded(
+                          context,
+                          () => n.setVisitorCounter(
+                            visible: true,
+                            registered: v,
+                            beneficiaries: s.showBeneficiariesCount,
+                          ),
+                          ok: 'ad_done',
+                        )
+                      : null,
+                  title: Text(context.tr('vc_settings_registered')),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.showBeneficiariesCount,
+                  onChanged: s.showVisitorCounter
+                      ? (v) => guarded(
+                          context,
+                          () => n.setVisitorCounter(
+                            visible: true,
+                            registered: s.showRegisteredCount,
+                            beneficiaries: v,
+                          ),
+                          ok: 'ad_done',
+                        )
+                      : null,
+                  title: Text(context.tr('vc_settings_beneficiaries')),
+                ),
+              ],
+            ),
+          ),
+        if (canSettings) _CallServerForm(current: s.callServer),
         if (canContent) const _Announcements(),
         if (canSettings) _InfoForm(info: s.info),
         if (canSettings)
@@ -64,20 +121,37 @@ class SettingsSection extends ConsumerWidget {
                   ),
                   title: Text(context.tr('ad_french_enabled')),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: s.englishEnabled,
+                  onChanged: (v) => guarded(
+                    context,
+                    () => n.setLanguages(
+                      defaultLanguage: s.defaultLanguage,
+                      french: s.frenchEnabled,
+                      english: v,
+                    ),
+                    ok: 'ad_done',
+                  ),
+                  title: Text(context.tr('ad_english_enabled')),
+                ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(context.tr('ad_default_language')),
                   trailing: SegmentedButton<String>(
                     showSelectedIcon: false,
                     segments: [
-                      const ButtonSegment(value: 'ar', label: Text('العربية')),
-                      if (s.frenchEnabled)
-                        const ButtonSegment(
-                          value: 'fr',
-                          label: Text('Français'),
+                      for (final l in s.languages)
+                        ButtonSegment(
+                          value: l,
+                          label: Text(AppStrings.languageNames[l]!),
                         ),
                     ],
-                    selected: {s.frenchEnabled ? s.defaultLanguage : 'ar'},
+                    selected: {
+                      s.languages.contains(s.defaultLanguage)
+                          ? s.defaultLanguage
+                          : 'ar',
+                    },
                     onSelectionChanged: (v) => guarded(
                       context,
                       () => n.setLanguages(
@@ -130,7 +204,7 @@ class _AnnouncementsState extends ConsumerState<_Announcements> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(
-                a.active ? Icons.campaign : Icons.campaign_outlined,
+                a.active ? LucideIcons.megaphone : LucideIcons.megaphone,
                 color: a.active ? AppColors.primary : AppColors.grey,
               ),
               title: Text(a.title),
@@ -146,7 +220,7 @@ class _AnnouncementsState extends ConsumerState<_Announcements> {
                     tooltip: context.tr('ad_delete'),
                     onPressed: () =>
                         guarded(context, () => n.deleteAnnouncement(a.id)),
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(LucideIcons.trash2),
                   ),
                 ],
               ),
@@ -180,7 +254,7 @@ class _AnnouncementsState extends ConsumerState<_Announcements> {
                   _body.clear();
                 }
               },
-              icon: const Icon(Icons.add),
+              icon: const Icon(LucideIcons.plus),
               label: Text(context.tr('ad_publish')),
             ),
           ),
@@ -205,6 +279,7 @@ class _InfoFormState extends ConsumerState<_InfoForm> {
     'email': TextEditingController(text: widget.info.email),
     'address': TextEditingController(text: widget.info.address),
     'donation': TextEditingController(text: widget.info.donationNumber),
+    'emergency': TextEditingController(text: widget.info.emergencyNumber),
   };
 
   @override
@@ -236,6 +311,7 @@ class _InfoFormState extends ConsumerState<_InfoForm> {
           field('email', 'email', ltr: true),
           field('address', 'address'),
           field('donation', 'ad_donation_number', ltr: true),
+          field('emergency', 'ad_emergency_number', ltr: true),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: FilledButton(
@@ -251,6 +327,7 @@ class _InfoFormState extends ConsumerState<_InfoForm> {
                         email: _c['email']!.text.trim(),
                         address: _c['address']!.text.trim(),
                         donationNumber: _c['donation']!.text.trim(),
+                        emergencyNumber: _c['emergency']!.text.trim(),
                       ),
                     ),
                 ok: 'ad_done',
@@ -262,4 +339,53 @@ class _InfoFormState extends ConsumerState<_InfoForm> {
       ),
     );
   }
+}
+
+class _CallServerForm extends ConsumerStatefulWidget {
+  const _CallServerForm({required this.current});
+  final String current;
+  @override
+  ConsumerState<_CallServerForm> createState() => _CallServerFormState();
+}
+
+class _CallServerFormState extends ConsumerState<_CallServerForm> {
+  late final _c = TextEditingController(text: widget.current);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    title: context.tr('call_server_title'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.tr('call_server_hint'),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _c,
+          textDirection: TextDirection.ltr,
+          decoration: const InputDecoration(hintText: 'https://meet.jit.si'),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: FilledButton(
+            onPressed: () => guarded(
+              context,
+              () => ref.read(adminProvider.notifier).setCallServer(_c.text),
+              ok: 'ad_done',
+            ),
+            child: Text(context.tr('save')),
+          ),
+        ),
+      ],
+    ),
+  );
 }

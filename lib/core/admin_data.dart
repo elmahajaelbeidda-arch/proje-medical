@@ -94,7 +94,7 @@ final adminCasesProvider = Provider<List<AdminCase>>((ref) {
             ConsultationStatus.accepted => CaseStage.accepted,
             _ => CaseStage.completed,
           },
-          assignee: MockData.doctorById(c.doctorId)?.name ?? '',
+          assignee: MockData.doctorById(c.doctorId)?.name ?? c.doctorName ?? '',
           urgent: c.urgency == Urgency.urgent,
           createdAt: c.createdAt,
         ),
