@@ -1452,7 +1452,11 @@ const Map<String, String> enStrings = {
   'account_created': 'Account created. Your account code:',
   'account_review_note':
       'The team will review your account soon. Keep your code to sign in.',
-  'login_wrong_password': 'Wrong password',
+  'login_wrong_password': 'Wrong account number or password',
+  'login_too_many': 'Too many attempts. Wait a few minutes and try again',
+  'mc_verify_offline':
+      'Could not reach the server to check the card. Please try again',
+  'ad_2fa_off': 'Off',
   'account_confirm_email_on':
       'Server not fully set up: turn off «Confirm email» in Supabase',
   'password_rule': 'At least 8 characters',

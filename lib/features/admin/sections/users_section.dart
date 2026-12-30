@@ -659,10 +659,10 @@ class _CardsListState extends ConsumerState<_CardsList> {
                           if (ref
                               .read(suspendedCardsProvider)
                               .contains(c.number)) {
-                            s.reactivate(c.number);
+                            s.reactivate(c.number, holderId: c.holderId);
                             n.record('au_card_reactivated', target: c.number);
                           } else {
-                            s.suspend(c.number);
+                            s.suspend(c.number, holderId: c.holderId);
                             n.record('au_card_suspended', target: c.number);
                           }
                         }, ok: 'ad_done'),

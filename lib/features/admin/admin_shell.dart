@@ -111,19 +111,30 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
       _error = null;
     });
     try {
-      final s = await const AdminRemote().signIn(_email.text, _password.text);
+      const remote = AdminRemote();
+      // Second step: the code of the linked authenticator app.
+      final s = _codeStep
+          ? await remote.verifyCode(_code.text)
+          : await remote.signIn(_email.text, _password.text);
       if (!mounted) return;
       ref.read(adminProvider.notifier).openRemote(s);
     } on RemoteLoginException catch (e) {
       if (!mounted) return;
-      setState(
-        () => _error = switch (e.error) {
-          RemoteLoginError.wrongPassword => 'ad_login_wrong',
+      setState(() {
+        if (e.error == RemoteLoginError.needCode) {
+          _codeStep = true;
+          _error = null;
+          return;
+        }
+        _error = switch (e.error) {
+          RemoteLoginError.wrongPassword =>
+            _codeStep ? 'ad_code_wrong' : 'ad_login_wrong',
           RemoteLoginError.notStaff => 'ad_login_not_staff',
           RemoteLoginError.disabled => 'ad_login_disabled',
           RemoteLoginError.network => 'ad_login_network',
-        },
-      );
+          RemoteLoginError.needCode => null,
+        };
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -167,6 +178,10 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
   }
 
   void _verify() {
+    if (AdminRemote.enabled) {
+      _remoteLogin();
+      return;
+    }
     if (!ref.read(adminProvider.notifier).verifyCode(_code.text)) {
       setState(() => _error = 'ad_code_wrong');
     }

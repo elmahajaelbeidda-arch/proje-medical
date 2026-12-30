@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/admin_data.dart';
 import '../../../core/admin_provider.dart';
+import '../../../core/consultations_remote.dart';
 import '../../../core/l10n.dart';
 import '../../../core/search.dart';
 import '../../../core/summons_provider.dart';
@@ -227,12 +228,26 @@ class _AdminCasePageState extends ConsumerState<AdminCasePage> {
         label: context.tr('ad_open_reason'),
       );
       if (reason == null || !mounted) return;
-      if (guarded(
+      Future<void>? opening;
+      if (!guarded(
         this.context,
-        () => notifier.openMedicalFile(c.code, reason),
+        () => opening = notifier.openMedicalFile(
+          c.code,
+          reason,
+          consultationId: c.kind == CaseKind.consultation ? c.id : null,
+        ),
       )) {
-        setState(() => _opened = true);
+        return;
       }
+      try {
+        // On the server: the file opens there (2 hours), then is read.
+        await opening;
+        if (admin.remote) ConsultationsRemote.refreshNow();
+      } catch (_) {
+        if (mounted) snack(this.context, 'ad_login_network', error: true);
+        return;
+      }
+      if (mounted) setState(() => _opened = true);
     }
 
     Future<void> decide(CaseStage stage) async {

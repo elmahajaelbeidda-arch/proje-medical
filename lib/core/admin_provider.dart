@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/admin/totp.dart';
 import '../models/admin.dart';
-import 'admin_remote.dart' show RemoteSession;
+import 'accounts_remote.dart';
+import 'admin_remote.dart';
+import 'cards_remote.dart';
 
 class AdminState {
   final List<AdminAccount> admins;
@@ -378,41 +380,113 @@ class AdminNotifier extends Notifier<AdminState> {
   void suspendAccount(String holderId, String name, String reason) {
     _require(AdminPermission.suspendAccounts);
     if (reason.trim().isEmpty) throw ArgumentError('reason required');
+    final previous = state.suspendedAccounts;
     state = state.copyWith(
       suspendedAccounts: {...state.suspendedAccounts, holderId: reason.trim()},
     );
     _log('au_account_suspended', target: name, details: reason.trim());
+    _serverSuspend(holderId, reason.trim(), previous);
   }
 
   void reactivateAccount(String holderId, String name) {
     _require(AdminPermission.suspendAccounts);
+    final previous = state.suspendedAccounts;
     state = state.copyWith(
       suspendedAccounts: {...state.suspendedAccounts}..remove(holderId),
     );
     _log('au_account_reactivated', target: name);
+    _serverSuspend(holderId, null, previous);
   }
+
+  /// Patients' and doctors' accounts live on the server, which enforces
+  /// the suspension itself; back to [previous] when it refuses.
+  void _serverSuspend(
+    String holderId,
+    String? reason,
+    Map<String, String> previous,
+  ) {
+    if (!state.remote || !_isAccountId(holderId)) return;
+    const AccountsRemote().setSuspended(holderId, reason).catchError((_) {
+      if (ref.mounted) state = state.copyWith(suspendedAccounts: previous);
+    });
+  }
+
+  static final _uuid = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  );
+  static bool _isAccountId(String id) => _uuid.hasMatch(id);
 
   void renewCard(String holderId, String cardNumber) {
     _require(AdminPermission.manageCards);
+    final previous = state.cardRenewals;
     state = state.copyWith(
       cardRenewals: {...state.cardRenewals, holderId: DateTime.now()},
     );
     _log('au_card_renewed', target: cardNumber);
+    if (state.remote && _isAccountId(holderId)) {
+      const CardsRemote().renew(holderId).catchError((_) {
+        if (ref.mounted) state = state.copyWith(cardRenewals: previous);
+      });
+    }
+  }
+
+  /// Suspensions saved on the server's accounts (read with the accounts).
+  void mergeServerSuspensions(Map<String, String?> byAccount) {
+    final next = {...state.suspendedAccounts};
+    for (final e in byAccount.entries) {
+      if (e.value == null) {
+        next.remove(e.key);
+      } else {
+        next[e.key] = e.value!;
+      }
+    }
+    state = state.copyWith(suspendedAccounts: next);
   }
 
   // -------------------------------------------------------------------------
   // Cases and doctors
   // -------------------------------------------------------------------------
 
-  /// Opening a medical file: permission + reason, always logged.
-  void openMedicalFile(String caseCode, String reason) {
+  /// Opening a medical file: permission + reason, always logged. On the
+  /// server, the file of a consultation opens there for 2 hours and the
+  /// server writes the audit entry itself.
+  Future<void> openMedicalFile(
+    String caseCode,
+    String reason, {
+    String? consultationId,
+  }) {
     _require(AdminPermission.viewMedicalRecords);
     if (reason.trim().isEmpty) throw ArgumentError('reason required');
+    if (state.remote && consultationId != null) {
+      return _openOnServer(caseCode, reason.trim(), consultationId);
+    }
     _log(
       'au_medical_opened',
       target: caseCode,
       details: reason.trim(),
       sensitive: true,
+    );
+    return Future.value();
+  }
+
+  Future<void> _openOnServer(String code, String reason, String id) async {
+    await const AdminRemote().openMedicalRecord(id, reason, code);
+    // Shown at once; the server already has it (never sent again).
+    final a = state.me;
+    state = state.copyWith(
+      audit: [
+        AuditEntry(
+          id: 'srv-${_id('mo')}',
+          at: DateTime.now(),
+          adminId: a?.id ?? '-',
+          adminName: a?.name ?? '-',
+          action: 'au_medical_opened',
+          target: code,
+          details: reason,
+          sensitive: true,
+        ),
+        ...state.audit,
+      ],
     );
   }
 
@@ -803,10 +877,13 @@ class AdminNotifier extends Notifier<AdminState> {
       evaluations: map('evaluations', DoctorEvaluation.fromJson),
       messages: list('messages', AdminMessage.fromJson),
       announcements: list('announcements', Announcement.fromJson),
-      suspendedAccounts:
-          (j['suspendedAccounts'] as Map<String, dynamic>? ?? const {}).map(
-            (k, v) => MapEntry(k, v as String),
-          ),
+      suspendedAccounts: switch (j['suspendedAccounts']) {
+        final Map<String, dynamic> m => m.map(
+          (k, v) => MapEntry(k, v as String? ?? ''),
+        ),
+        final List<dynamic> l => {for (final id in l) id as String: ''},
+        _ => const <String, String>{},
+      },
       settings: j['settings'] == null
           ? const AppSettings()
           : AppSettings.fromJson(j['settings'] as Map<String, dynamic>),
@@ -833,15 +910,53 @@ class AdminNotifier extends Notifier<AdminState> {
   void setStaff(List<AdminAccount> admins) =>
       state = state.copyWith(admins: admins);
 
-  /// What is saved on the server: the whole dashboard (team only)...
-  Map<String, dynamic> serverState() => _dataJson(withAdmins: false);
+  /// What is saved on the server, by section (see [adminStoreSections]).
+  Map<String, Map<String, dynamic>> serverSections() {
+    final all = _dataJson(withAdmins: false);
+    return {
+      for (final e in adminStoreSections.entries)
+        e.key: {
+          for (final k in e.value) k: all[k],
+          // The users' app hides suspended facilities; the suspension of a
+          // person's account is kept by the server, never published.
+          if (e.key == 'public')
+            'suspendedAccounts': [
+              for (final id in state.suspendedAccounts.keys)
+                if (!_isAccountId(id)) id,
+            ],
+        },
+    };
+  }
 
-  /// ...and what the users' app reads (public).
-  Map<String, dynamic> serverPublic() => {
-    'settings': state.settings.toJson(),
-    'announcements': [for (final a in state.announcements) a.toJson()],
-    'suspendedAccounts': state.suspendedAccounts.keys.toList(),
-  };
+  /// The sections this member may save (the server checks it too).
+  Set<String> writableSections() {
+    bool can(AdminPermission p) => state.me?.can(p) ?? false;
+    return {
+      if (can(AdminPermission.manageSettings) ||
+          can(AdminPermission.manageContent) ||
+          can(AdminPermission.sendNotifications) ||
+          can(AdminPermission.suspendAccounts))
+        'public',
+      if (can(AdminPermission.manageFinance)) 'finance',
+      if (can(AdminPermission.manageFacilities)) 'facilities',
+      if (can(AdminPermission.manageCases)) 'cases',
+      if (can(AdminPermission.manageDoctors)) 'doctors',
+      if (can(AdminPermission.sendNotifications)) 'messages',
+      if (can(AdminPermission.manageCards) ||
+          can(AdminPermission.suspendAccounts))
+        'cards',
+    };
+  }
+
+  /// Audit entries made here and not yet sent (those read from the server
+  /// start with «srv-»).
+  List<AuditEntry> auditToSend(Set<String> sent) => [
+    for (final a in state.audit.reversed)
+      if (!a.id.startsWith('srv-') && !sent.contains(a.id)) a,
+  ];
+
+  /// What the users' app reads (public).
+  Map<String, dynamic> serverPublic() => serverSections()['public']!;
 
   /// Users' app: settings and announcements set by the dashboard.
   void applyPublic(Map<String, dynamic> j) {

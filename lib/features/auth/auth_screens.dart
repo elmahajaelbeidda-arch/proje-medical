@@ -63,6 +63,8 @@ String accountErrorKey(AccountError e) => switch (e) {
   AccountError.confirmEmailOn => 'account_confirm_email_on',
   AccountError.weakPassword => 'password_rule',
   AccountError.network => 'ad_login_network',
+  AccountError.suspended => 'account_suspended_msg',
+  AccountError.tooMany => 'login_too_many',
 };
 
 // ---------------------------------------------------------------------------
@@ -114,7 +116,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _goHome(context, ref);
     } on AccountException catch (e) {
       // Not a person's account: maybe a medical facility (next stage).
-      if (e.error == AccountError.notFound && _loginLocalFacility()) return;
+      if ((e.error == AccountError.notFound ||
+              e.error == AccountError.wrongPassword) &&
+          _loginLocalFacility()) {
+        return;
+      }
       messenger.showSnackBar(
         SnackBar(
           content: Text(msg(accountErrorKey(e.error))),

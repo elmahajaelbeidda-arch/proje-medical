@@ -120,6 +120,18 @@ Consultation consultationFromRows(
   );
 }
 
+/// Type of an uploaded file, as the server's limits expect (see 0009).
+String uploadContentType(AttachmentKind kind, String ext) {
+  if (kind == AttachmentKind.pdf || ext == 'pdf') return 'application/pdf';
+  return switch (ext) {
+    'png' => 'image/png',
+    'webp' => 'image/webp',
+    'gif' => 'image/gif',
+    'heic' => 'image/heic',
+    _ => 'image/jpeg',
+  };
+}
+
 class ConsultationsRemote {
   const ConsultationsRemote();
 
@@ -127,9 +139,17 @@ class ConsultationsRemote {
 
   SupabaseClient get _db => Supabase.instance.client;
 
+  /// Asks the open lists to read the server again now (e.g. right after a
+  /// medical file was opened).
+  static final _refresh = StreamController<void>.broadcast();
+  static void refreshNow() => _refresh.add(null);
+
   /// Live list of the consultations this person may see, with their files
-  /// and messages (updated as soon as something changes).
-  Stream<List<Consultation>> watch() {
+  /// and messages (updated as soon as something changes). For the team
+  /// ([team]): the list of cases without their medical content, plus the
+  /// files a member opened with a reason (see 0009).
+  Stream<List<Consultation>> watch({bool team = false}) {
+    if (team) return _watchTeam();
     final controller = StreamController<List<Consultation>>();
     List<Map<String, dynamic>> cases = const [];
     List<Map<String, dynamic>> msgs = const [];
@@ -216,6 +236,56 @@ class ConsultationsRemote {
     return controller.stream;
   }
 
+  Stream<List<Consultation>> _watchTeam() {
+    final controller = StreamController<List<Consultation>>();
+    Future<void> poll() async {
+      try {
+        final results = await Future.wait([
+          _db.from('consultations_overview').select(),
+          // Only the files opened in the last 2 hours come back.
+          _db.from('consultations').select(),
+          _db.from('consultation_messages').select(),
+          _db.from('consultation_files').select(),
+        ]);
+        final full = {
+          for (final r in (results[1] as List).cast<Map<String, dynamic>>())
+            r['id'] as String: r,
+        };
+        final msgs = <String, List<Map<String, dynamic>>>{};
+        for (final m in (results[2] as List).cast<Map<String, dynamic>>()) {
+          (msgs[m['consultation_id'] as String] ??= []).add(m);
+        }
+        final files = <String, List<Map<String, dynamic>>>{};
+        for (final f in (results[3] as List).cast<Map<String, dynamic>>()) {
+          (files[f['consultation_id'] as String] ??= []).add(f);
+        }
+        final list = [
+          for (final c in (results[0] as List).cast<Map<String, dynamic>>())
+            consultationFromRows(
+              full[c['id']] ?? c,
+              files: files[c['id']] ?? const [],
+              messages: (msgs[c['id']] ?? [])
+                ..sort(
+                  (a, b) => (a['created_at'] as String).compareTo(
+                    b['created_at'] as String,
+                  ),
+                ),
+            ),
+        ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        if (!controller.isClosed) controller.add(list);
+      } catch (_) {}
+    }
+
+    poll();
+    final timer = Timer.periodic(const Duration(seconds: 20), (_) => poll());
+    final sub = _refresh.stream.listen((_) => poll());
+    controller.onCancel = () {
+      timer.cancel();
+      sub.cancel();
+    };
+    return controller.stream;
+  }
+
   /// Sends a new request (then its files). [id] is made by the app.
   Future<void> create(Consultation c) async {
     await _db.from('consultations').insert({
@@ -256,7 +326,15 @@ class ConsultationsRemote {
           : (a.kind == AttachmentKind.pdf ? 'pdf' : 'jpg');
       final path =
           '${c.id}/${n++}_${DateTime.now().millisecondsSinceEpoch}.$ext';
-      await _db.storage.from('consultations').uploadBinary(path, bytes);
+      await _db.storage
+          .from('consultations')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(
+              contentType: uploadContentType(a.kind, ext),
+            ),
+          );
       await _db.from('consultation_files').insert({
         'consultation_id': c.id,
         'path': path,

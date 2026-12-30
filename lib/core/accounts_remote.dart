@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../features/aid/aid_repository.dart' show supabaseConfigured;
 import '../models/models.dart';
 import '../models/registration.dart';
+import 'consultations_remote.dart' show uploadContentType;
 
 class RemoteProfile {
   final String userId;
@@ -26,6 +27,10 @@ class RemoteProfile {
   final DateTime createdAt;
   final DateTime? reviewedAt;
 
+  /// Suspended by the team (the server refuses its requests).
+  final bool suspended;
+  final String? suspendReason;
+
   const RemoteProfile({
     required this.userId,
     required this.role,
@@ -39,6 +44,8 @@ class RemoteProfile {
     this.licenseNumber,
     this.certificatePath,
     this.reviewedAt,
+    this.suspended = false,
+    this.suspendReason,
   });
 
   factory RemoteProfile.fromJson(Map<String, dynamic> j) => RemoteProfile(
@@ -58,6 +65,8 @@ class RemoteProfile {
     createdAt:
         DateTime.tryParse(j['created_at'] as String? ?? '') ?? DateTime.now(),
     reviewedAt: DateTime.tryParse(j['reviewed_at'] as String? ?? ''),
+    suspended: j['suspended'] as bool? ?? false,
+    suspendReason: j['suspend_reason'] as String?,
   );
 
   Registration toRegistration() => Registration(
@@ -91,7 +100,16 @@ enum AccountError {
   confirmEmailOn,
   weakPassword,
   network,
+
+  /// Suspended by the team.
+  suspended,
+
+  /// Too many attempts in a few minutes (the server's limit).
+  tooMany,
 }
+
+/// The server's «too many attempts» error (see 0009).
+bool isTooMany(Object e) => e is PostgrestException && e.code == 'P0429';
 
 class AccountException implements Exception {
   final AccountError error;
@@ -136,8 +154,10 @@ class AccountsRemote {
           'p_license': licenseNumber ?? '',
         },
       );
-    } catch (_) {
-      throw const AccountException(AccountError.network);
+    } catch (e) {
+      throw AccountException(
+        isTooMany(e) ? AccountError.tooMany : AccountError.network,
+      );
     }
     if (conflict != null) throw DuplicateRegistrationException(conflict);
 
@@ -188,7 +208,13 @@ class AccountsRemote {
             .uploadBinary(
               path,
               bytes,
-              fileOptions: const FileOptions(upsert: true),
+              fileOptions: FileOptions(
+                upsert: true,
+                contentType: uploadContentType(
+                  ext == 'pdf' ? AttachmentKind.pdf : AttachmentKind.image,
+                  ext,
+                ),
+              ),
             );
         final updated = await _db
             .from('profiles')
@@ -212,10 +238,14 @@ class AccountsRemote {
         'login_email',
         params: {'p_identifier': identifier},
       );
-    } catch (_) {
-      throw const AccountException(AccountError.network);
+    } catch (e) {
+      throw AccountException(
+        isTooMany(e) ? AccountError.tooMany : AccountError.network,
+      );
     }
-    if (email == null) throw const AccountException(AccountError.notFound);
+    // The server answers an address even for an unknown account, so a
+    // wrong number and a wrong password give the same message.
+    if (email == null) throw const AccountException(AccountError.wrongPassword);
     try {
       await _db.auth.signInWithPassword(email: email, password: password);
     } on AuthException {
@@ -224,7 +254,11 @@ class AccountsRemote {
       throw const AccountException(AccountError.network);
     }
     final me = await current();
-    if (me == null) throw const AccountException(AccountError.notFound);
+    if (me == null) throw const AccountException(AccountError.wrongPassword);
+    if (me.suspended) {
+      await signOut();
+      throw const AccountException(AccountError.suspended);
+    }
     return me;
   }
 
@@ -268,6 +302,12 @@ class AccountsRemote {
         .update({'status': status.name})
         .eq('user_id', userId);
   }
+
+  /// Suspends an account ([reason] set) or reactivates it (null).
+  Future<void> setSuspended(String userId, String? reason) => _db
+      .from('profiles')
+      .update({'suspended': reason != null, 'suspend_reason': reason})
+      .eq('user_id', userId);
 
   /// Short-lived link to read a doctor's certificate.
   Future<String?> certificateUrl(String path) async {

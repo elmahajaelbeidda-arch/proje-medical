@@ -28,6 +28,10 @@ class MemberCard {
   /// Last renewal by the association (valid one year from it).
   final DateTime? renewedAt;
 
+  /// Check code signed by the server (real accounts); the demo makes its
+  /// own below.
+  final String? serverCode;
+
   const MemberCard({
     required this.number,
     required this.kind,
@@ -39,6 +43,7 @@ class MemberCard {
     required this.issuedAt,
     this.suspended = false,
     this.renewedAt,
+    this.serverCode,
   });
 
   /// Valid one year, renewed by the association.
@@ -57,6 +62,7 @@ class MemberCard {
   /// Short code checked together with the number (a forged number without
   /// the right code is rejected).
   String get verificationCode {
+    if (serverCode != null) return serverCode!;
     var h = 11;
     for (final c
         in '$number|$holderId|$name|${issuedAt.toIso8601String()}'.codeUnits) {
@@ -79,6 +85,7 @@ class MemberCard {
     issuedAt: issuedAt,
     suspended: suspended ?? this.suspended,
     renewedAt: renewedAt,
+    serverCode: serverCode,
   );
 }
 

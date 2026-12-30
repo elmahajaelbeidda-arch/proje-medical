@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +34,12 @@ class _AdminSyncState extends ConsumerState<AdminSync> {
   bool _dirty = false;
   bool _failed = false;
 
+  /// Each section as last saved (only changed sections are sent again).
+  final Map<String, String> _saved = {};
+
+  /// Audit entries already sent.
+  final Set<String> _sentAudit = {};
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +58,11 @@ class _AdminSyncState extends ConsumerState<AdminSync> {
       ref.read(registrationsProvider.notifier).replaceAll([
         for (final p in list) p.toRegistration(),
       ]);
+      // Suspensions are kept on the accounts by the server.
+      ref.read(adminProvider.notifier).mergeServerSuspensions({
+        for (final p in list)
+          p.userId: p.suspended ? p.suspendReason ?? '' : null,
+      });
     } catch (_) {
       // Kept as is; tried again in a minute.
     }
@@ -72,10 +84,21 @@ class _AdminSyncState extends ConsumerState<AdminSync> {
     final n = ref.read(adminProvider.notifier);
     _dirty = false;
     try {
-      await const AdminRemote().save(
-        state: n.serverState(),
-        public: n.serverPublic(),
-      );
+      const remote = AdminRemote();
+      final audit = n.auditToSend(_sentAudit);
+      await remote.appendAudit(audit);
+      _sentAudit.addAll(audit.map((a) => a.id));
+      // Only the sections this member may write, and only when changed.
+      final sections = n.serverSections();
+      final changed = <String, Map<String, dynamic>>{};
+      for (final id in n.writableSections()) {
+        final json = jsonEncode(sections[id]);
+        if (_saved[id] != json) changed[id] = sections[id]!;
+      }
+      await remote.saveSections(changed);
+      for (final e in changed.entries) {
+        _saved[e.key] = jsonEncode(e.value);
+      }
       if (_failed && mounted) setState(() => _failed = false);
     } catch (_) {
       _dirty = true;
@@ -89,9 +112,21 @@ class _AdminSyncState extends ConsumerState<AdminSync> {
   Widget build(BuildContext context) {
     ref.listen(adminProvider, (prev, next) {
       if (!next.remote || next.me == null) return;
-      // Signing in loads the data: nothing to save yet, accounts to fetch.
+      // Signing in loads the data: nothing to save yet but the sign-in
+      // entry of the audit log; accounts to fetch.
       if (prev?.me == null) {
+        _saved
+          ..clear()
+          ..addAll({
+            for (final e
+                in ref.read(adminProvider.notifier).serverSections().entries)
+              e.key: jsonEncode(e.value),
+          });
+        _sentAudit.clear();
         _pull();
+        _dirty = true;
+        _timer?.cancel();
+        _timer = Timer(const Duration(milliseconds: 1200), _save);
         return;
       }
       _dirty = true;

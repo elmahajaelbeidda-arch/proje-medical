@@ -6,6 +6,7 @@ import '../models/member_card.dart';
 import '../models/models.dart';
 import '../models/registration.dart';
 import 'admin_provider.dart';
+import 'cards_remote.dart';
 import 'facility_provider.dart';
 import 'providers.dart';
 
@@ -14,8 +15,25 @@ class SuspendedCardsNotifier extends Notifier<Set<String>> {
   @override
   Set<String> build() => const {};
 
-  void suspend(String number) => state = {...state, number};
-  void reactivate(String number) => state = {...state}..remove(number);
+  /// [holderId]: the account of the card, suspended on the server too.
+  void suspend(String number, {String? holderId}) {
+    state = {...state, number};
+    _server(holderId, true);
+  }
+
+  void reactivate(String number, {String? holderId}) {
+    state = {...state}..remove(number);
+    _server(holderId, false);
+  }
+
+  void _server(String? holderId, bool suspended) {
+    if (holderId == null || !CardsRemote.enabled) return;
+    if (!ref.read(adminProvider).remote) return;
+    const CardsRemote()
+        .setSuspended(holderId, suspended)
+        .then((_) => ref.read(serverCardsProvider.notifier).refresh())
+        .catchError((_) {});
+  }
 }
 
 final suspendedCardsProvider =
@@ -32,12 +50,17 @@ final memberCardsProvider = Provider<List<MemberCard>>((ref) {
       suspendedCards.contains(number) ||
       admin.suspendedAccounts.containsKey(holder);
   final cards = <MemberCard>[];
+  // Real accounts: number and code signed by the server.
+  final live = CardsRemote.enabled;
+  final server = ref.watch(serverCardsProvider);
 
   for (final r in ref.watch(registrationsProvider)) {
     if (r.status != ReviewStatus.approved) continue;
     final kind = r.isDoctor ? MemberKind.doctor : MemberKind.patient;
     final issued = r.reviewedAt ?? r.createdAt;
-    final number = memberNumber(kind, r.id, issued);
+    final signed = server[r.id];
+    if (live && signed == null) continue;
+    final number = signed?.number ?? memberNumber(kind, r.id, issued);
     cards.add(
       MemberCard(
         number: number,
@@ -50,8 +73,9 @@ final memberCardsProvider = Provider<List<MemberCard>>((ref) {
             : 'role_patient',
         city: _cityOf(r),
         issuedAt: issued,
-        suspended: suspendedOf(number, r.id),
-        renewedAt: admin.cardRenewals[r.id],
+        suspended: (signed?.suspended ?? false) || suspendedOf(number, r.id),
+        renewedAt: signed?.renewedAt ?? admin.cardRenewals[r.id],
+        serverCode: signed?.code,
       ),
     );
   }
