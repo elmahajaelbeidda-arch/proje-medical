@@ -24,14 +24,13 @@ void main() {
       symptoms: 'Douleur thoracique légère',
       durationKey: 'dur_days',
       attachments: const [],
-      hideName: true,
       patientName: 'Ali Ben Salah',
       profile: container.read(healthProfileProvider),
     );
 
     var c = container.read(consultationProvider(id))!;
     expect(c.status, ConsultationStatus.pending);
-    expect(c.displayPatientName, 'A. B. S.');
+    expect(c.displayPatientName, 'Ali Ben Salah');
 
     repo.accept(id, MockData.currentDoctorId);
     c = container.read(consultationProvider(id))!;
@@ -73,7 +72,6 @@ void main() {
         Attachment('bilan.pdf', AttachmentKind.pdf),
       ],
       voiceNote: const VoiceNote('blob:demo', Duration(seconds: 42)),
-      hideName: false,
       patientName: 'Amina',
       profile: container.read(healthProfileProvider),
     );

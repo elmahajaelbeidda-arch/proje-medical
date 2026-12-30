@@ -33,7 +33,6 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
   AttachmentCategory _category = AttachmentCategory.lab;
   VoiceNote? _voice;
   bool _picking = false;
-  bool _hideName = false;
 
   static const _durations = [
     'dur_days',
@@ -85,7 +84,6 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
           durationKey: _duration,
           attachments: List.of(_files),
           voiceNote: _voice,
-          hideName: _hideName,
           patientName: auth.displayName,
           profile: ref.read(healthProfileProvider),
         );
@@ -535,16 +533,6 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
                       ),
                   ],
                 ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: SwitchListTile(
-            value: _hideName,
-            onChanged: (v) => setState(() => _hideName = v),
-            secondary: const Icon(LucideIcons.eyeOff),
-            title: Text(context.tr('hide_name')),
-            subtitle: Text(context.tr('hide_name_desc')),
-          ),
         ),
         const SizedBox(height: 12),
         Text(
