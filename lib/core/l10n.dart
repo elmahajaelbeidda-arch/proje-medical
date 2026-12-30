@@ -1947,11 +1947,6 @@ class AppStrings {
     'gallery': ['المعرض', 'Galerie'],
     'pdf_file': ['ملف / PDF', 'Fichier / PDF'],
     'no_files': ['لم تُرفق أي ملفات بعد', 'Aucun fichier joint'],
-    'hide_name': ['إخفاء اسمي عن الطبيب', 'Masquer mon nom au médecin'],
-    'hide_name_desc': [
-      'سيظهر اسمك بالأحرف الأولى فقط',
-      'Seules vos initiales seront visibles',
-    ],
     'submit_request': ['إرسال الطلب', 'Envoyer la demande'],
     'request_sent': ['تم إرسال طلبك', 'Demande envoyée'],
     'request_sent_body': [

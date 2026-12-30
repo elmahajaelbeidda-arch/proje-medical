@@ -336,7 +336,6 @@ class ConsultationsNotifier extends Notifier<List<Consultation>> {
     required String durationKey,
     required List<Attachment> attachments,
     VoiceNote? voiceNote,
-    required bool hideName,
     required String patientName,
     required HealthProfile profile,
   }) {
@@ -351,7 +350,6 @@ class ConsultationsNotifier extends Notifier<List<Consultation>> {
         patientAge: profile.age,
         patientMale: profile.male,
         chronicDiseases: profile.chronicDiseases.toList(),
-        hideName: hideName,
         specialtyId: specialtyId,
         type: type,
         urgency: urgency,

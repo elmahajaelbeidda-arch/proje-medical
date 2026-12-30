@@ -1069,8 +1069,6 @@ const Map<String, String> enStrings = {
   'gallery': 'Gallery',
   'pdf_file': 'File / PDF',
   'no_files': 'No files attached',
-  'hide_name': 'Hide my name from the doctor',
-  'hide_name_desc': 'Only your initials will be visible',
   'submit_request': 'Send the request',
   'request_sent': 'Request sent',
   'request_sent_body':
