@@ -158,6 +158,15 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+      # The image's default Xcode (16.x) lacks the iOS 26 SDK that some
+      # plugins now compile against (connectivity_plus uses
+      # NWPath.isUltraConstrained): use the newest Xcode 26 installed.
+      - name: Select Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
       # A package download once stalled for an hour on these runners:
       # give it a time limit and try once more if needed.
       - name: flutter pub get
