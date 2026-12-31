@@ -97,6 +97,22 @@ class MemberCardView extends StatelessWidget {
       ),
     );
 
+    // On wide screens (computer, tablet) the card keeps the size of a real
+    // card instead of filling the window, so the QR code stays small.
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: _face(context, c, text, line),
+      ),
+    );
+  }
+
+  Widget _face(
+    BuildContext context,
+    MemberCard c,
+    TextTheme text,
+    Widget Function(String, String, {bool ltr}) line,
+  ) {
     return AspectRatio(
       aspectRatio: 85.6 / 54,
       child: Card(
