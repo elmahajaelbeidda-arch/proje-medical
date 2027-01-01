@@ -186,6 +186,33 @@ class DoctorActivity {
   }
 }
 
+/// Volunteer doctors working in the app: the demo doctors (demo only) and
+/// the doctors whose registration the team approved (real accounts). A
+/// registration's id is the doctor's account id, as on their consultations.
+List<Doctor> activeDoctors(List<Registration> regs) {
+  final known = {for (final d in MockData.doctors) d.id};
+  final names = {for (final d in MockData.doctors) d.name};
+  return [
+    ...MockData.doctors,
+    for (final r in regs)
+      if (r.isDoctor &&
+          r.status == ReviewStatus.approved &&
+          !known.contains(r.id) &&
+          !names.contains(r.name))
+        Doctor(
+          id: r.id,
+          name: r.name,
+          specialtyId: r.specialtyId ?? 'general',
+          yearsOfExperience: 0,
+          rating: 0,
+          consultationsCount: 0,
+          city: '',
+          cityFr: '',
+          bio: '',
+        ),
+  ];
+}
+
 final doctorActivityProvider = Provider<List<DoctorActivity>>((ref) {
   final consultations = ref.watch(consultationsProvider);
   final psych = ref.watch(psychProvider);
@@ -193,7 +220,7 @@ final doctorActivityProvider = Provider<List<DoctorActivity>>((ref) {
   final evaluations = ref.watch(adminProvider.select((s) => s.evaluations));
   final now = DateTime.now();
   return [
-    for (final d in MockData.doctors)
+    for (final d in activeDoctors(ref.watch(registrationsProvider)))
       () {
         final mine = consultations.where((c) => c.doctorId == d.id).toList();
         final rated = mine.where((c) => c.rating != null).toList();

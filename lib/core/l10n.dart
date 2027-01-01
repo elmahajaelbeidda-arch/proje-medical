@@ -2024,6 +2024,10 @@ class AppStrings {
 
     // Doctor side
     'doctor_greeting': ['أهلاً د.', 'Bonjour Dr'],
+    'thank_you_doctor_start': [
+      'شكراً لتطوعك! كل حالة تجيب عنها تصنع فرقاً في حياة مريض.',
+      'Merci de votre engagement ! Chaque cas traité change la vie d’un patient.',
+    ],
     'thank_you_doctor': [
       'شكراً لعطائك! ساعدت {n} مريضاً هذا الشهر.',
       'Merci ! Vous avez aidé {n} patients ce mois-ci.',

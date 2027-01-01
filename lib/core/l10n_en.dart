@@ -1127,6 +1127,7 @@ const Map<String, String> enStrings = {
   'theme_system': 'Auto',
   'version': 'Version',
   'doctor_greeting': 'Hello Dr',
+  'thank_you_doctor_start': 'Thank you for volunteering! Every case you answer changes a patient\'s life.',
   'thank_you_doctor': 'Thank you! You helped {n} patients this month.',
   'helped_patients': 'patients helped',
   'rating': 'Rating',
