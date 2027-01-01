@@ -111,6 +111,27 @@ class DoctorHomeTab extends ConsumerWidget {
               c.status == ConsultationStatus.answered,
         )
         .length;
+    // Real figures only: cases this doctor answered this month, and the
+    // patients' own ratings (the demo profile keeps its sample rating).
+    final now = DateTime.now();
+    final helpedThisMonth = all.where((c) {
+      if (c.doctorId != CurrentAccount.doctorId ||
+          c.status != ConsultationStatus.answered) {
+        return false;
+      }
+      final d = c.reply?.date ?? c.createdAt;
+      return d.year == now.year && d.month == now.month;
+    }).length;
+    final ratings = [
+      for (final c in all)
+        if (c.doctorId == CurrentAccount.doctorId && c.rating != null)
+          c.rating!,
+    ];
+    final String rating = ratings.isNotEmpty
+        ? (ratings.reduce((a, b) => a + b) / ratings.length).toStringAsFixed(1)
+        : _me.rating > 0
+        ? '${_me.rating}'
+        : '—';
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
@@ -186,7 +207,12 @@ class DoctorHomeTab extends ConsumerWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    context.tr('thank_you_doctor', args: {'n': 23 + helped}),
+                    helpedThisMonth > 0
+                        ? context.tr(
+                            'thank_you_doctor',
+                            args: {'n': helpedThisMonth},
+                          )
+                        : context.tr('thank_you_doctor_start'),
                     style: text.titleMedium?.copyWith(
                       color: AppColors.onPrimary,
                       fontWeight: FontWeight.w700,
@@ -211,7 +237,7 @@ class DoctorHomeTab extends ConsumerWidget {
               Expanded(
                 child: StatCard(
                   icon: LucideIcons.star,
-                  value: '${_me.rating}',
+                  value: rating,
                   label: context.tr('rating'),
                   color: AppColors.accent,
                 ),
