@@ -74,6 +74,8 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
 
   void _submit() {
     final auth = ref.read(authProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final failedMsg = context.tr('request_send_failed');
     final id = ref
         .read(consultationsProvider.notifier)
         .create(
@@ -86,6 +88,14 @@ class _NewConsultationScreenState extends ConsumerState<NewConsultationScreen> {
           voiceNote: _voice,
           patientName: auth.displayName,
           profile: ref.read(healthProfileProvider),
+          // Not saved on the server: say so, the request is not kept.
+          onFailed: () => messenger.showSnackBar(
+            SnackBar(
+              content: Text(failedMsg),
+              backgroundColor: AppColors.emergency,
+              duration: const Duration(seconds: 8),
+            ),
+          ),
         );
 
     showSuccess(

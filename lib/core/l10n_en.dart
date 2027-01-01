@@ -34,6 +34,8 @@ const Map<String, String> enStrings = {
   'cat_prescription': 'Prescription',
   'cat_other': 'Other',
   'file_too_large': 'The file is larger than 10 MB',
+  'request_send_failed':
+      'Your request could not be sent. Check the internet, then send it again',
   'pick_failed': 'Could not open the file',
   'files_added': '{n} file(s) added',
   'file_types_hint': 'Images (JPG, PNG) or PDF — 10 MB max per file',

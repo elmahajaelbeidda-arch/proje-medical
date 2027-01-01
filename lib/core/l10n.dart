@@ -85,6 +85,10 @@ class AppStrings {
     'cat_prescription': ['وصفة طبية', 'Ordonnance'],
     'cat_other': ['أخرى', 'Autre'],
     'file_too_large': ['الملف أكبر من 10 ميغابايت', 'Le fichier dépasse 10 Mo'],
+    'request_send_failed': [
+      'تعذّر إرسال طلبك إلى الخادم. تحقق من الإنترنت ثم أرسله من جديد',
+      'Votre demande n’a pas pu être envoyée. Vérifiez Internet puis renvoyez-la',
+    ],
     'pick_failed': ['تعذّر فتح الملف', 'Impossible d’ouvrir le fichier'],
     'files_added': ['تمت إضافة {n} ملف', '{n} fichier(s) ajouté(s)'],
     'file_types_hint': [

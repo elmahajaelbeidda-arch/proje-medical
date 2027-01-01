@@ -53,7 +53,7 @@ Consultation consultationFromRows(
     specialtyId: j['specialty_id'] as String? ?? 'general',
     type: _enum(ConsultationType.values, j['type'], ConsultationType.general),
     urgency: _enum(Urgency.values, j['urgency'], Urgency.normal),
-    symptoms: j['symptoms'] as String? ?? '',
+    symptoms: symptomsFromServer(j['symptoms'] as String?),
     durationKey: j['duration_key'] as String? ?? '',
     status: _enum(
       ConsultationStatus.values,
@@ -131,6 +131,17 @@ String uploadContentType(AttachmentKind kind, String ext) {
     _ => 'image/jpeg',
   };
 }
+
+/// A request may be a voice note only, but the server wants some text in
+/// `symptoms` (3 characters or more): such a request is stored with this
+/// marker, shown again as no text.
+const voiceOnlySymptoms = '[voice]';
+
+String symptomsForServer(String s) =>
+    s.trim().length >= 3 ? s : voiceOnlySymptoms;
+
+String symptomsFromServer(String? s) =>
+    s == null || s == voiceOnlySymptoms ? '' : s;
 
 class ConsultationsRemote {
   const ConsultationsRemote();
@@ -298,7 +309,7 @@ class ConsultationsRemote {
       'specialty_id': c.specialtyId,
       'type': c.type.name,
       'urgency': c.urgency.name,
-      'symptoms': c.symptoms,
+      'symptoms': symptomsForServer(c.symptoms),
       'duration_key': c.durationKey,
     });
     final voice = c.voiceNote;

@@ -315,9 +315,14 @@ class ConsultationsNotifier extends Notifier<List<Consultation>> {
   }
 
   /// Runs a change on the server; on failure the list is put back.
-  void _push(Future<void> Function() action, List<Consultation> before) {
+  void _push(
+    Future<void> Function() action,
+    List<Consultation> before, {
+    void Function()? onFailed,
+  }) {
     action().catchError((Object _) {
       if (ref.mounted) state = before;
+      onFailed?.call();
     });
   }
 
@@ -338,6 +343,7 @@ class ConsultationsNotifier extends Notifier<List<Consultation>> {
     VoiceNote? voiceNote,
     required String patientName,
     required HealthProfile profile,
+    void Function()? onFailed,
   }) {
     final remote = _remote;
     final id = remote ? newUuid() : 'c${DateTime.now().millisecondsSinceEpoch}';
@@ -363,7 +369,11 @@ class ConsultationsNotifier extends Notifier<List<Consultation>> {
     ];
     if (remote) {
       final c = state.first;
-      _push(() => const ConsultationsRemote().create(c), before);
+      _push(
+        () => const ConsultationsRemote().create(c),
+        before,
+        onFailed: onFailed,
+      );
     }
     return id;
   }
